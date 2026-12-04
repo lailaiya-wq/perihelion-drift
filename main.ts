@@ -1,0 +1,55 @@
+// Perihelion Drift — entry point for make.fun's "Make the best space exploration game"
+// (best-space-exploration-game-20261204-1200).
+//
+// The game itself is the static site in game/: plain HTML/CSS/classic scripts, no
+// libraries, no network requests, playable offline in a desktop browser by opening
+// game/index.html. You pilot a survey ship around a star and seven planets under real
+// N-body gravity, ride a live trajectory prediction line, slingshot past planets to save
+// fuel, scan worlds and a comet for samples, salvage a drifting wreck, recover the Umbra
+// data core, and reach the jump gate before the solar storm closes the lane at 15:00.
+//
+// This file hands the entry in: it copies game/ and screenshots/ next to itself into the
+// output directory (/output in the grader, $MAKEFUN_OUTPUT_DIR locally) and writes
+// dossier.json there with the vendored make.fun library. The output is deterministic:
+// two runs over the same tree produce byte-identical dossier.json.
+//
+// Local run:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Local play: node serve.ts   (then open http://localhost:8080)
+
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Caps mirror the scorer's gate for this competition: at most 4 screenshots of 256 KiB,
+// at most 993 entries under game/ totalling 48 MiB, no game/ path over 1000 bytes.
+const caps: DossierCaps = {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
+  game_path_max_bytes: 1000,
+};
+
+mkdirSync(outDir, { recursive: true });
+cpSync(join(root, 'game'), join(outDir, 'game'), { recursive: true });
+mkdirSync(join(outDir, 'screenshots'), { recursive: true });
+if (existsSync(join(root, 'screenshots'))) {
+  cpSync(join(root, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });
+}
+
+try {
+  const dossier = buildDossier(outDir, caps);
+  writeFileSync(join(outDir, 'dossier.json'), dossier);
+  console.log(`Perihelion Drift: dossier.json written (${Buffer.byteLength(dossier)} bytes)`);
+} catch (err) {
+  if (err instanceof DossierError) {
+    console.error(`Perihelion Drift: buildDossier refused this entry: ${err.message}`);
+    process.exitCode = 1;
+  } else {
+    throw err;
+  }
+}

@@ -1,0 +1,99 @@
+/* Perihelion Drift — in-flight HUD panels, log, card, prompts */
+.panel {
+  position: absolute; z-index: 20; padding: 11px 14px;
+  background: linear-gradient(160deg, rgba(12,22,44,.86), rgba(5,9,22,.88));
+  border: 1px solid rgba(110,180,255,.30); border-radius: 11px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  backdrop-filter: blur(3px);
+}
+.panel-title {
+  font-size: 11px; font-weight: 800; letter-spacing: .30em; color: #8fc6ff;
+  border-bottom: 1px solid rgba(110,180,255,.20); padding-bottom: 6px; margin-bottom: 8px;
+}
+#hud-resources { top: 14px; left: 14px; width: 296px; }
+#hud-target { top: 14px; right: 14px; width: 224px; }
+#hud-log { left: 14px; bottom: 44px; width: 330px; }
+
+.res-row { display: flex; align-items: center; gap: 9px; margin: 6px 0; font-size: 13px; }
+.res-label { width: 84px; white-space: nowrap; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: #93a9c4; }
+.res-row.small .res-label { width: auto; }
+.res-num { font-variant-numeric: tabular-nums; font-weight: 700; color: #fff; min-width: 34px; }
+.res-row.small { gap: 7px; font-size: 12.5px; margin-top: 9px; }
+.bar {
+  flex: 1; height: 11px; border-radius: 6px; overflow: hidden;
+  background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+}
+#fuel-fill {
+  height: 100%; width: 75%; border-radius: 6px;
+  background: linear-gradient(90deg, #ff8a3d, #ffc44d 55%, #ffe08a);
+  transition: width .15s linear;
+}
+#fuel-fill.low { background: linear-gradient(90deg, #ff4d4d, #ff8a3d); }
+.pips { flex: 1; letter-spacing: 3px; font-size: 14px; color: #ffd28a; }
+.pips .off { color: rgba(255,255,255,.22); }
+#objective {
+  margin-top: 9px; font-size: 12px; line-height: 1.45; color: #ffd9a0;
+  background: rgba(255,170,70,.10); border-left: 3px solid #ffb45e;
+  padding: 6px 9px; border-radius: 0 6px 6px 0;
+}
+
+#target-name { font-size: 19px; font-weight: 800; letter-spacing: .06em; color: #fff; margin-bottom: 5px; }
+.tgrid { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 12.5px; color: #93a9c4; }
+.tgrid b { color: #fff; font-variant-numeric: tabular-nums; text-align: right; }
+#target-window.open { color: #6fe3a5; }
+#target-window.closing { color: #ff9d6f; }
+#minimap {
+  display: block; margin: 9px auto 4px; border-radius: 8px;
+  background: rgba(4,8,20,.75); border: 1px solid rgba(110,180,255,.22);
+}
+
+#log-list { list-style: none; max-height: 176px; overflow: hidden; }
+#log-list li {
+  font-size: 12px; line-height: 1.4; color: #b9cadd; padding: 4px 0 4px 10px;
+  border-left: 2px solid rgba(110,180,255,.35); margin-bottom: 5px;
+}
+#log-list li b { color: #eaf4ff; }
+#log-list li .t { color: #6f87a3; font-variant-numeric: tabular-nums; margin-right: 5px; }
+#log-list li.good { border-left-color: #6fe3a5; }
+#log-list li.warn { border-left-color: #ff9d6f; }
+#log-list li.anomaly { border-left-color: #c792ff; }
+#log-list li.anomaly b { color: #e2c6ff; }
+
+#prompt {
+  position: absolute; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 22;
+  font-size: 15px; font-weight: 700; letter-spacing: .05em; color: #fff;
+  background: rgba(8,16,34,.85); border: 1px solid rgba(255,210,138,.55);
+  padding: 8px 18px; border-radius: 9px; opacity: 0; transition: opacity .18s;
+  pointer-events: none; white-space: nowrap;
+}
+#prompt.show { opacity: 1; }
+#prompt .key {
+  background: #ffd28a; color: #081226; border-radius: 4px; padding: 1px 8px; margin-right: 6px;
+}
+#controls-strip {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 18;
+  font-size: 11.5px; color: #7e93ad; white-space: nowrap;
+  background: rgba(5,9,22,.66); padding: 5px 16px; border-radius: 7px;
+}
+#controls-strip b { color: #cfe2f5; }
+#toast {
+  position: absolute; left: 50%; top: 70px; transform: translateX(-50%); z-index: 24;
+  font-size: 16px; font-weight: 800; letter-spacing: .14em; color: #ffe2ae;
+  text-shadow: 0 2px 14px rgba(0,0,0,.8); opacity: 0; transition: opacity .3s;
+  pointer-events: none; white-space: nowrap;
+}
+#toast.show { opacity: 1; }
+
+#card {
+  position: absolute; right: 252px; bottom: 96px; z-index: 26; width: 318px;
+  padding: 14px 17px 13px; border-radius: 12px;
+  background: linear-gradient(160deg, rgba(22,34,66,.95), rgba(8,13,30,.96));
+  border: 1px solid rgba(255,210,138,.55);
+  box-shadow: 0 18px 46px rgba(0,0,0,.6);
+  animation: card-in .45s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes card-in { from { transform: translateY(18px); opacity: 0; } }
+#card-kicker { font-size: 10.5px; font-weight: 800; letter-spacing: .36em; color: #ffb45e; }
+#card-title { font-size: 23px; font-weight: 800; color: #fff; margin: 3px 0 5px; }
+#card-body { font-size: 13px; line-height: 1.5; color: #c3d4e8; }
+#card-yield { margin-top: 9px; font-size: 13px; font-weight: 800; color: #6fe3a5; letter-spacing: .04em; }

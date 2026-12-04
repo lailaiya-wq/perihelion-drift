@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perihelion Drift — Gravity Route Survey</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/hud.css">
+</head>
+<body>
+<canvas id="game" width="1280" height="720"></canvas>
+
+<!-- ======== HUD: resources (top-left) ======== -->
+<div id="hud-resources" class="panel">
+  <div class="panel-title">PERIHELION DRIFT</div>
+  <div class="res-row"><span class="res-label">FUEL</span>
+    <div class="bar"><div id="fuel-fill"></div></div>
+    <span id="fuel-num" class="res-num">120</span></div>
+  <div class="res-row"><span class="res-label">SAMPLES</span>
+    <span id="samples-pips" class="pips"></span>
+    <span id="samples-num" class="res-num">0 / 4</span></div>
+  <div class="res-row"><span class="res-label">DATA CORE</span>
+    <span id="core-pips" class="pips"></span>
+    <span id="core-num" class="res-num">0 / 1</span></div>
+  <div class="res-row small"><span class="res-label">MISSION</span>
+    <span id="clock" class="res-num">00:00</span>
+    <span class="res-label">WARP</span><span id="warp" class="res-num">×1</span>
+    <span class="res-label">VEL</span><span id="vel" class="res-num">0</span></div>
+  <div id="objective">Objective: scan planets, gather 4 samples + the data core, then reach the jump gate.</div>
+</div>
+
+<!-- ======== HUD: target + minimap (top-right) ======== -->
+<div id="hud-target" class="panel">
+  <div class="panel-title">TARGET <span class="hint">click a planet to lock</span></div>
+  <div id="target-name">—</div>
+  <div class="tgrid">
+    <span>Distance</span><b id="target-dist">—</b>
+    <span>Rel. velocity</span><b id="target-relvel">—</b>
+    <span>Est. fuel</span><b id="target-fuel">—</b>
+    <span>Window</span><b id="target-window">—</b>
+  </div>
+  <canvas id="minimap" width="196" height="150"></canvas>
+  <div class="hint center">system chart · wheel = zoom</div>
+</div>
+
+<!-- ======== HUD: discovery log (bottom-left) ======== -->
+<div id="hud-log" class="panel">
+  <div class="panel-title">DISCOVERY LOG</div>
+  <ul id="log-list"></ul>
+</div>
+
+<!-- ======== context prompt + controls strip ======== -->
+<div id="prompt"></div>
+<div id="controls-strip">
+  <b>WASD / Arrows</b> thrust &nbsp;·&nbsp; <b>Space</b> brake &nbsp;·&nbsp; <b>E</b> scan / mine
+  &nbsp;·&nbsp; <b>Click</b> lock target &nbsp;·&nbsp; <b>T / + −</b> time warp
+  &nbsp;·&nbsp; <b>Wheel</b> zoom &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>H</b> help
+  &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; <b>R</b> restart
+</div>
+<div id="toast"></div>
+
+<!-- ======== discovery card ======== -->
+<div id="card" class="hidden">
+  <div id="card-kicker">DISCOVERY</div>
+  <div id="card-title">—</div>
+  <div id="card-body">—</div>
+  <div id="card-yield">—</div>
+</div>
+
+<!-- ======== overlays ======== -->
+<div id="overlay-start" class="overlay">
+  <div class="overlay-box">
+    <div class="kicker">A GRAVITY ROUTE SURVEY</div>
+    <h1>PERIHELION<br>DRIFT</h1>
+    <p class="lede">Your ship rides real gravity. The dashed line is your future —
+      bend it around planets to slingshot for free, burn fuel only when the
+      window is right, and bring the survey home through the jump gate.</p>
+    <div class="brief-grid">
+      <div><b>1 · ROUTE</b><span>7 planets orbit the star. Positions change — wait for windows with time warp (T). Solar flares blow outward; ride them.</span></div>
+      <div><b>2 · SCAN</b><span>Enter a planet's ring and press E. Gather <b>4 samples</b> and the <b>data core</b> on Umbra.</span></div>
+      <div><b>3 · REFUEL</b><span>Mine the asteroid belt (E), harvest ice worlds, or salvage the Kestrel-9 wreck — fuel for time. A slingshot costs nothing.</span></div>
+      <div><b>4 · DEPART</b><span>Reach the far jump gate with the cargo aboard — before the solar storm closes the lane at 15:00. Don't kiss the star.</span></div>
+    </div>
+    <button id="btn-launch">▶ &nbsp;LAUNCH SURVEY</button>
+    <div class="hint center">WASD thrust · Space brake · E scan · click planet to lock · wheel zoom · M mute</div>
+  </div>
+</div>
+
+<div id="overlay-help" class="overlay hidden">
+  <div class="overlay-box narrow">
+    <h2>Flight Manual</h2>
+    <table class="keys">
+      <tr><td>W A S D / ←↑↓→</td><td>Thrust (burns fuel, tail flame shows the burn)</td></tr>
+      <tr><td>Space</td><td>Retro brake — kills velocity, burns fuel</td></tr>
+      <tr><td>E</td><td>Scan planet / comet in ring · mine asteroid nearby</td></tr>
+      <tr><td>Mouse click</td><td>Lock a planet, the comet, or the gate as target</td></tr>
+      <tr><td>Mouse wheel</td><td>Zoom the system view</td></tr>
+      <tr><td>T or + / −</td><td>Time warp ×1 ×2 ×4 ×8 — wait out bad windows</td></tr>
+      <tr><td>P / Esc</td><td>Pause</td></tr>
+      <tr><td>M</td><td>Mute audio</td></tr>
+      <tr><td>R</td><td>Restart the survey</td></tr>
+    </table>
+    <p class="lede small">Gravity is always on. Fly close past a planet on the
+      correct side and it will throw you onward for free — the dashed
+      prediction line shows the throw before you commit. The target panel's
+      WINDOW readout tells you whether your target is coming to meet you
+      (OPEN) or running away (CLOSING).</p>
+    <button id="btn-help-close">BACK TO FLIGHT</button>
+  </div>
+</div>
+
+<div id="overlay-end" class="overlay hidden">
+  <div class="overlay-box narrow">
+    <div class="kicker" id="end-kicker">SURVEY COMPLETE</div>
+    <h2 id="end-title">Through the Gate</h2>
+    <p class="lede" id="end-body">—</p>
+    <div id="end-stats"></div>
+    <button id="btn-again">↻ &nbsp;FLY IT AGAIN (R)</button>
+  </div>
+</div>
+
+<div id="paused-tag" class="hidden">❚❚ PAUSED — P to resume</div>
+
+<script src="js/star-system.js"></script>
+<script src="js/game-state.js"></script>
+<script src="js/gravity-physics.js"></script>
+<script src="js/orbit-prediction.js"></script>
+<script src="js/discovery-log.js"></script>
+<script src="js/audio-synth.js"></script>
+<script src="js/input-controls.js"></script>
+<script src="js/hud-panels.js"></script>
+<script src="js/render-system.js"></script>
+<script src="js/main-loop.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+/* Perihelion Drift — base layout, overlays, typography */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden; background: #04060f;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #dce8f5; user-select: none; -webkit-user-select: none;
+}
+#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+.hidden { display: none !important; }
+.hint { color: #7e93ad; font-size: 11px; font-weight: 400; letter-spacing: .04em; }
+.center { text-align: center; }
+
+/* ---------- full-screen overlays ---------- */
+.overlay {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 42%, rgba(10,18,40,.42), rgba(2,4,12,.78) 78%);
+}
+.overlay-box {
+  width: 660px; max-width: 92vw; padding: 30px 38px 24px; text-align: center;
+  background: linear-gradient(165deg, rgba(14,24,48,.92), rgba(6,10,24,.94));
+  border: 1px solid rgba(110,180,255,.35); border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(160,210,255,.18);
+}
+.overlay-box.narrow { width: 560px; }
+.kicker { letter-spacing: .42em; font-size: 11px; color: #ffb45e; font-weight: 700; }
+h1 {
+  font-size: 58px; line-height: 1.02; letter-spacing: .14em; margin: 10px 0 12px;
+  background: linear-gradient(180deg, #ffffff, #9fd0ff 58%, #4d8fd6);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 0 34px rgba(90,160,255,.0);
+}
+h2 { font-size: 32px; letter-spacing: .1em; color: #eaf4ff; margin: 6px 0 10px; }
+.lede { font-size: 14.5px; line-height: 1.55; color: #b9cadd; }
+.lede.small { font-size: 13px; text-align: left; margin-top: 12px; }
+.brief-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 20px; text-align: left;
+}
+.brief-grid div {
+  background: rgba(30,52,92,.45); border: 1px solid rgba(110,180,255,.22);
+  border-radius: 9px; padding: 10px 12px;
+}
+.brief-grid div > b { display: block; color: #ffd28a; font-size: 12.5px; letter-spacing: .12em; margin-bottom: 4px; }
+.brief-grid span { font-size: 12.5px; line-height: 1.45; color: #c3d4e8; }
+button {
+  font: inherit; font-size: 16px; font-weight: 700; letter-spacing: .18em;
+  color: #081226; background: linear-gradient(180deg, #ffd98f, #ffab4a);
+  border: none; border-radius: 9px; padding: 13px 34px; cursor: pointer;
+  box-shadow: 0 6px 22px rgba(255,170,70,.35);
+}
+button:hover { filter: brightness(1.08); }
+button:active { transform: translateY(1px); }
+.overlay .hint { margin-top: 12px; }
+table.keys { width: 100%; border-collapse: collapse; text-align: left; font-size: 13.5px; }
+table.keys td { padding: 6px 8px; border-bottom: 1px solid rgba(110,180,255,.14); color: #c3d4e8; }
+table.keys td:first-child { color: #ffd28a; font-weight: 700; white-space: nowrap; width: 150px; }
+#end-stats {
+  display: flex; justify-content: center; gap: 26px; margin: 16px 0 20px;
+  font-size: 13px; color: #9fb6cf;
+}
+#end-stats b { display: block; font-size: 22px; color: #fff; }
+#paused-tag {
+  position: absolute; top: 84px; left: 50%; transform: translateX(-50%); z-index: 30;
+  letter-spacing: .3em; font-weight: 700; font-size: 15px; color: #ffd28a;
+  background: rgba(8,14,30,.8); border: 1px solid rgba(255,180,94,.5);
+  padding: 8px 22px; border-radius: 8px;
+}

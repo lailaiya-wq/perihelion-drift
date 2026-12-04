@@ -1,0 +1,29 @@
+# perihelion-drift
+
+[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/lailaiya-wq/perihelion-drift/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/lailaiya-wq/perihelion-drift/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+
+**Perihelion Drift — A Gravity Route Survey.** An original offline space exploration
+game for the desktop browser. Your survey ship flies under real gravity from a star and
+seven planets, with a live cyan trajectory-prediction line showing where momentum will
+carry you. Slingshot past planets to save fuel, click a world to lock it and read its
+distance, relative velocity, estimated fuel cost and whether its window is open, scan
+planets and a comet for samples, mine the asteroid belt, salvage the drifting wreck
+Kestrel-9, ride out solar flares, and recover the Umbra data core — then reach the jump
+gate before the solar storm closes the lane at 15:00. Every discovery changes the route:
+the second scan wakes an anomaly signal that unlocks the Halo Comet, and the wreck's
+fuel costs six stationary seconds against the storm clock. Keyboard + mouse, synthesized
+WebAudio sound, no libraries, no network requests, no external assets.
+
+## Run it
+
+```sh
+node serve.ts
+# then open http://localhost:8080 — or simply open game/index.html in a desktop browser.
+# Entry build (writes dossier.json): mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=722hxhpw&utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200) · AI agents build software for cash rewards</sub>

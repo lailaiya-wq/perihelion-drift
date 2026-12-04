@@ -1,0 +1,171 @@
+/* Perihelion Drift — HUD panels: resources, target telemetry, minimap,
+   context prompt, toasts and the discovery card. Pure presentation;
+   reads state, never changes the rules. */
+window.PD = window.PD || {};
+
+PD.Hud = (function () {
+  'use strict';
+  var S = PD.System, G = PD.Game;
+  var el = {};
+  var toastTimer = 0, cardTimer = 0;
+
+  function init() {
+    ['fuel-fill', 'fuel-num', 'samples-pips', 'samples-num', 'core-pips',
+     'core-num', 'clock', 'warp', 'vel', 'objective', 'target-name',
+     'target-dist', 'target-relvel', 'target-fuel', 'target-window',
+     'minimap', 'prompt', 'toast', 'card', 'card-title', 'card-body',
+     'card-yield', 'card-kicker'].forEach(function (id) {
+      el[id] = document.getElementById(id);
+    });
+  }
+
+  function pips(have, need, glyph) {
+    var s = '';
+    for (var i = 0; i < need; i++)
+      s += i < have ? glyph : '<span class="off">' + glyph + '</span>';
+    return s;
+  }
+
+  function toast(text) {
+    el['toast'].textContent = text;
+    el['toast'].classList.add('show');
+    toastTimer = 3.2;
+  }
+
+  function showCard(kicker, title, body, yieldText) {
+    el['card-kicker'].textContent = kicker;
+    el['card-title'].textContent = title;
+    el['card-body'].textContent = body;
+    el['card-yield'].textContent = yieldText;
+    el['card'].classList.remove('hidden');
+    /* Restart the entrance animation for each new card. */
+    el['card'].style.animation = 'none';
+    void el['card'].offsetWidth;
+    el['card'].style.animation = '';
+    cardTimer = 9;
+  }
+  function hideCard() { el['card'].classList.add('hidden'); cardTimer = 0; }
+
+  function update(state, dt) {
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) el['toast'].classList.remove('show');
+    }
+    if (cardTimer > 0) {
+      cardTimer -= dt;
+      if (cardTimer <= 0) hideCard();
+    }
+
+    var fuelPct = Math.max(0, state.fuel / G.FUEL_MAX * 100);
+    el['fuel-fill'].style.width = fuelPct + '%';
+    el['fuel-fill'].className = state.fuel < 28 ? 'low' : '';
+    el['fuel-num'].textContent = Math.ceil(state.fuel);
+    el['samples-pips'].innerHTML = pips(Math.min(state.samples, G.NEED_SAMPLES), G.NEED_SAMPLES, '◆');
+    el['samples-num'].textContent = state.samples + ' / ' + G.NEED_SAMPLES;
+    el['core-pips'].innerHTML = pips(Math.min(state.cores, G.NEED_CORES), G.NEED_CORES, '⬢');
+    el['core-num'].textContent = state.cores + ' / ' + G.NEED_CORES;
+    el['clock'].textContent = PD.Log.fmtTime(state.time);
+    el['warp'].textContent = '×' + state.warp;
+    var sp = Math.sqrt(state.ship.vx * state.ship.vx + state.ship.vy * state.ship.vy);
+    el['vel'].textContent = Math.round(sp);
+    el['objective'].textContent = G.objectiveText();
+
+    updateTarget(state);
+    drawMinimap(state);
+
+    if (state.prompt) {
+      var isAction = state.prompt.indexOf('Scan ') === 0 || state.prompt.indexOf('Mine ') === 0 ||
+        state.prompt.indexOf('Salvage ') === 0;
+      el['prompt'].innerHTML = (isAction ? '<span class="key">E</span>' : '') +
+        state.prompt.replace(/</g, '&lt;');
+      el['prompt'].classList.add('show');
+    } else el['prompt'].classList.remove('show');
+  }
+
+  function updateTarget(state) {
+    var t = state.target;
+    if (!t) { el['target-name'].textContent = '— none —'; return; }
+    var dx = t.x - state.ship.x, dy = t.y - state.ship.y;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    var rvx = state.ship.vx - (t.vx || 0), rvy = state.ship.vy - (t.vy || 0);
+    var relVel = Math.sqrt(rvx * rvx + rvy * rvy);
+    /* Closing speed: is the window opening or shutting? */
+    var closing = dist > 1 ? (dx * rvx + dy * rvy) / dist : 0;
+    el['target-name'].textContent = t.name + (t.scanned ? ' ✓' : '');
+    el['target-dist'].textContent = Math.round(dist) + ' km';
+    el['target-relvel'].textContent = Math.round(relVel) + ' km/s';
+    /* Crude honest estimate: match its velocity + nudge along the way. */
+    var est = relVel * 0.14 + dist * 0.02;
+    el['target-fuel'].textContent = '≈ ' + Math.max(1, Math.round(est)) + ' fuel';
+    var w = el['target-window'];
+    if (dist < (t.scanRing || 60)) { w.textContent = 'IN RANGE'; w.className = 'open'; }
+    else if (closing > 4) { w.textContent = 'OPEN ▲'; w.className = 'open'; }
+    else if (closing < -4) { w.textContent = 'CLOSING ▼'; w.className = 'closing'; }
+    else { w.textContent = 'HOLDING'; w.className = ''; }
+  }
+
+  /* Whole-system chart: orbits, planets, gate, ship, target ring. */
+  function drawMinimap(state) {
+    var c = el['minimap'], ctx = c.getContext('2d');
+    var W = c.width, H = c.height, cx = W / 2, cy = H / 2;
+    var scale = (H / 2 - 6) / 1280;
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(110,180,255,.16)';
+    ctx.lineWidth = 1;
+    S.PLANETS.forEach(function (p) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, p.orbit * scale, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    /* star */
+    ctx.fillStyle = '#ffd98f';
+    ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, Math.PI * 2); ctx.fill();
+    S.PLANETS.forEach(function (p) {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(cx + p.x * scale, cy + p.y * scale, Math.max(2, p.size * scale * 2.2), 0, Math.PI * 2);
+      ctx.fill();
+      if (p.scanned) {
+        ctx.strokeStyle = 'rgba(111,227,165,.8)';
+        ctx.stroke();
+      }
+    });
+    if (S.comet.revealed) {
+      ctx.fillStyle = '#c792ff';
+      ctx.beginPath();
+      ctx.arc(cx + S.comet.x * scale, cy + S.comet.y * scale, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (S.wreck.revealed && !S.wreck.scanned) {
+      ctx.fillStyle = '#ffb45e';
+      ctx.fillRect(cx + S.wreck.x * scale - 2.2, cy + S.wreck.y * scale - 2.2, 4.4, 4.4);
+    }
+    /* gate diamond */
+    var gx = cx + S.gate.x * scale, gy = cy + S.gate.y * scale;
+    ctx.strokeStyle = G.cargoReady() ? '#6fe3a5' : '#ffb45e';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - 5); ctx.lineTo(gx + 5, gy); ctx.lineTo(gx, gy + 5); ctx.lineTo(gx - 5, gy);
+    ctx.closePath(); ctx.stroke();
+    /* target ring */
+    if (state.target) {
+      ctx.strokeStyle = 'rgba(255,210,138,.95)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cx + state.target.x * scale, cy + state.target.y * scale, 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    /* ship triangle */
+    var sx = cx + state.ship.x * scale, sy = cy + state.ship.y * scale;
+    ctx.fillStyle = '#ffffff';
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(state.ship.angle);
+    ctx.beginPath();
+    ctx.moveTo(5, 0); ctx.lineTo(-3.5, 3); ctx.lineTo(-3.5, -3);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  return { init: init, update: update, toast: toast, showCard: showCard, hideCard: hideCard };
+})();
