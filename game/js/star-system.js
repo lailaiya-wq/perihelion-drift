@@ -36,20 +36,31 @@ PD.System = (function () {
       lore: 'Amber storm bands hide a harvestable haze of hydrocarbons. The scoop drinks deep and the tanks sigh full.' },
     { name: 'Thalassa', orbit: 465, size: 20, mu: 16000, phase: 0.85,
       color: '#3f9fd8', dark: '#144a75', kind: 'Ocean world', clouds: 3, caps: 0.55,
+      moon: { dist: 54, size: 5.5, speed: 0.85, phase: 1.1, color: '#cfe6f5' },
       yield: { samples: 2, fuel: 0, cores: 0 },
       lore: 'A world-girdling sea under thin ice. Something vast moves below the scan line, patient and unbothered.' },
+    { name: 'Serein',   orbit: 525, size: 16, mu: 10000, phase: 3.00,
+      color: '#35c99a', dark: '#0f5c46', kind: 'Rain world', clouds: 3, caps: 0.3,
+      yield: { samples: 1, fuel: 10, cores: 0 },
+      lore: 'Warm rain falls upward off the dayside seas and lands as snow on the night side. Your sampler catches both.' },
     { name: 'Aureline', orbit: 585, size: 17, mu: 12000, phase: 5.55,
       color: '#d8c56a', dark: '#7d6c22', kind: 'Gilded desert', ring: true, ringBands: 3,
       yield: { samples: 1, fuel: 14, cores: 0 },
       lore: 'Dune seas of pale gold, ringed by dust. Buried conduits hum in a pattern too regular to be geology.' },
     { name: 'Boreas',   orbit: 745, size: 23, mu: 21000, phase: 3.65,
       color: '#a8d8e8', dark: '#3d6d85', kind: 'Ice giant', clouds: 2, caps: 0.9, ringBands: 1,
+      moon: { dist: 68, size: 6.5, speed: 0.55, phase: 4.0, color: '#e8f4fa' },
       yield: { samples: 0, fuel: 42, cores: 0 },
       lore: 'Cracked methane ice over a dark ocean. The harvester chews a bright trench and fuel floods back in.' },
     { name: 'Vantia',   orbit: 895, size: 18, mu: 13000, phase: 1.75,
       color: '#9a7fd4', dark: '#46306e', kind: 'Violet highlands', caps: 0.4,
       yield: { samples: 2, fuel: 0, cores: 0 },
       lore: 'Violet mesas under a thin, sweet atmosphere. Fossil forests stand in stone rows, all leaning starward.' },
+    { name: 'Nocturne', orbit: 970, size: 18, mu: 11000, phase: 0.40,
+      color: '#d86fa8', dark: '#6e2450', kind: 'Twilight world', clouds: 2, caps: 0.25,
+      moon: { dist: 58, size: 5, speed: 0.7, phase: 2.6, color: '#f2d7e6' },
+      yield: { samples: 1, fuel: 6, cores: 0 },
+      lore: 'A rose dusk that never ends: the planet is tide-locked, and life crowds the terminator in a single bright ribbon.' },
     { name: 'Umbra',    orbit: 1045, size: 19, mu: 15000, phase: 5.95,
       color: '#5a6b8a', dark: '#1c2438', kind: 'Dark vault world',
       yield: { samples: 1, fuel: 0, cores: 1 },
@@ -135,12 +146,12 @@ PD.System = (function () {
 
   /* Background starfield (two parallax layers, seeded). */
   var stars = [];
-  for (var s = 0; s < 420; s++) {
+  for (var s = 0; s < 680; s++) {
     stars.push({
       x: (rand() - 0.5) * 4200, y: (rand() - 0.5) * 3000,
       r: 0.5 + rand() * 1.5, tw: rand() * Math.PI * 2,
       layer: rand() < 0.6 ? 0.25 : 0.5,
-      warm: rand() < 0.22
+      warm: rand() < 0.22, bright: rand() < 0.06
     });
   }
 
@@ -180,6 +191,7 @@ PD.System = (function () {
     planetPosAt: planetPosAt, cometPosAt: cometPosAt, gatePosAt: gatePosAt,
     wreckPosAt: wreckPosAt,
     updatePlanets: updatePlanets, updateAsteroids: updateAsteroids,
+    DISCOVERY_TOTAL: PLANETS.length + 2, /* 9 worlds + comet + wreck = 11 */
     reset: reset
   };
 })();

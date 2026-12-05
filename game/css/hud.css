@@ -97,3 +97,11 @@
 #card-title { font-size: 23px; font-weight: 800; color: #fff; margin: 3px 0 5px; }
 #card-body { font-size: 13px; line-height: 1.5; color: #c3d4e8; }
 #card-yield { margin-top: 9px; font-size: 13px; font-weight: 800; color: #6fe3a5; letter-spacing: .04em; }
+
+/* v5: discoveries + live score */
+.pips.small-pips { font-size: 11px; letter-spacing: 2px; color: #7fd4ff; }
+.res-num.score { color: #ffe2ae; font-size: 16px; }
+.panel { box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(160,210,255,.14); }
+#hud-resources { width: 312px; }
+#hud-resources .panel-title { letter-spacing: .16em; white-space: nowrap; }
+#hud-resources .panel-title .hint { letter-spacing: .02em; font-size: 10.5px; }

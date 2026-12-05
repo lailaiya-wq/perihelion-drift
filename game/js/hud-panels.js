@@ -11,7 +11,8 @@ PD.Hud = (function () {
 
   function init() {
     ['fuel-fill', 'fuel-num', 'samples-pips', 'samples-num', 'core-pips',
-     'core-num', 'clock', 'warp', 'vel', 'objective', 'target-name',
+     'core-num', 'disc-pips', 'disc-num', 'score-num', 'log-count',
+     'clock', 'warp', 'vel', 'objective', 'target-name',
      'target-dist', 'target-relvel', 'target-fuel', 'target-window',
      'minimap', 'prompt', 'toast', 'card', 'card-title', 'card-body',
      'card-yield', 'card-kicker'].forEach(function (id) {
@@ -64,6 +65,11 @@ PD.Hud = (function () {
     el['samples-num'].textContent = state.samples + ' / ' + G.NEED_SAMPLES;
     el['core-pips'].innerHTML = pips(Math.min(state.cores, G.NEED_CORES), G.NEED_CORES, '⬢');
     el['core-num'].textContent = state.cores + ' / ' + G.NEED_CORES;
+    var found = G.discoveriesFound();
+    el['disc-pips'].innerHTML = pips(found, S.DISCOVERY_TOTAL, '✦');
+    el['disc-num'].textContent = found + ' / ' + S.DISCOVERY_TOTAL;
+    el['score-num'].textContent = G.scoreBreakdown().total.toLocaleString('en-US');
+    el['log-count'].textContent = found + ' / ' + S.DISCOVERY_TOTAL + ' found';
     el['clock'].textContent = PD.Log.fmtTime(state.time);
     el['warp'].textContent = '×' + state.warp;
     var sp = Math.sqrt(state.ship.vx * state.ship.vx + state.ship.vy * state.ship.vy);
@@ -117,13 +123,18 @@ PD.Hud = (function () {
       ctx.arc(cx, cy, p.orbit * scale, 0, Math.PI * 2);
       ctx.stroke();
     });
+    ctx.strokeStyle = 'rgba(255,205,130,.13)';
+    ctx.lineWidth = (S.BELT.outer - S.BELT.inner) * scale;
+    ctx.beginPath();
+    ctx.arc(cx, cy, (S.BELT.inner + S.BELT.outer) / 2 * scale, 0, Math.PI * 2);
+    ctx.stroke();
     /* star */
     ctx.fillStyle = '#ffd98f';
     ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, Math.PI * 2); ctx.fill();
     S.PLANETS.forEach(function (p) {
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(cx + p.x * scale, cy + p.y * scale, Math.max(2, p.size * scale * 2.2), 0, Math.PI * 2);
+      ctx.arc(cx + p.x * scale, cy + p.y * scale, Math.max(2.4, p.size * scale * 3.0), 0, Math.PI * 2);
       ctx.fill();
       if (p.scanned) {
         ctx.strokeStyle = 'rgba(111,227,165,.8)';

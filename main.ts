@@ -3,13 +3,13 @@
 //
 // The game itself is the static site in game/: plain HTML/CSS/classic scripts, no
 // libraries, no network requests, playable offline in a desktop browser by opening
-// game/index.html. You pilot a survey ship around a star and seven planets under real
+// game/index.html. You pilot a survey ship around a star and nine planets (eleven discoveries with the Halo Comet and the wreck) under real
 // N-body gravity, ride a live trajectory prediction line, slingshot past planets to save
 // fuel, and choose your route: scan order decides whether the Halo Comet or the wreck
 // beacon resolves first, and the gate accepts either a core-only express run or the
 // full survey of four samples plus the Umbra data core, before the solar storm closes
 // the lane. Two difficulty grades trade fuel against the storm clock; thrust spools up
-// progressively so taps nudge and holds burn.
+// progressively so taps nudge and holds burn. Every run is scored — samples, discoveries, slingshots, fuel and time left — and graded S/A/B/C, with the full survey outscoring an express run at equal pace.
 //
 // This file hands the entry in: it copies game/ and screenshots/ next to itself into the
 // output directory (/output in the grader, $MAKEFUN_OUTPUT_DIR locally) and writes

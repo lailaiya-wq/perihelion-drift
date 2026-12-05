@@ -159,7 +159,8 @@ window.PD = window.PD || {};
         shockwave(state.ship.x, state.ship.y, '255,240,200', 46);
         PD.Hud.showCard('DISCOVERY — ' + b.kind.toUpperCase(), b.name, b.lore, yieldText(b.yield));
         PD.Log.add(state.time, b.name + ' scanned',
-          yieldText(b.yield).replace(/[◆⬢⛽]/g, '').trim() + '.', 'good');
+          yieldText(b.yield).replace(/[◆⬢⛽]/g, '').trim() +
+          '. Discovery ' + G.discoveriesFound() + '/' + S.DISCOVERY_TOTAL + '.', 'good');
         if (b.yield.cores) PD.Hud.toast('DATA CORE RECOVERED');
       } else if (ev.type === 'wreck') {
         PD.Audio.anomaly();
@@ -271,9 +272,26 @@ window.PD = window.PD || {};
     }
     stats.innerHTML =
       '<div><b>' + PD.Log.fmtTime(state.time) + '</b>mission time</div>' +
-      '<div><b>' + state.scansDone + '</b>discoveries</div>' +
+      '<div><b>' + G.discoveriesFound() + '/' + S.DISCOVERY_TOTAL + '</b>discoveries</div>' +
       '<div><b>' + state.slingshots + '</b>slingshots</div>' +
       '<div><b>' + Math.ceil(state.fuel) + '</b>fuel left</div>';
+    /* Itemized score + grade: express speed vs full-survey depth. */
+    var sc = G.scoreBreakdown();
+    var gradeEl = document.getElementById('end-grade');
+    gradeEl.innerHTML = won
+      ? '<span class="grade grade-' + sc.grade + '">' + sc.grade + '</span>' +
+        '<span class="grade-score">' + sc.total.toLocaleString('en-US') + ' pts</span>'
+      : '<span class="grade-score">' + sc.total.toLocaleString('en-US') + ' pts</span>';
+    var rows = sc.rows.filter(function (r) { return r.pts > 0; }).map(function (r) {
+      return '<div class="score-row"><span>' + r.label + '</span><b>+' +
+        r.pts.toLocaleString('en-US') + '</b></div>';
+    }).join('');
+    if (sc.mult !== 1)
+      rows += '<div class="score-row mult"><span>Perihelion difficulty</span><b>×' +
+        sc.mult + '</b></div>';
+    document.getElementById('end-score').innerHTML = rows +
+      '<div class="score-row total"><span>TOTAL</span><b>' +
+      sc.total.toLocaleString('en-US') + '</b></div>';
     setTimeout(function () { ovEnd.classList.remove('hidden'); }, won ? 900 : 1100);
   }
 

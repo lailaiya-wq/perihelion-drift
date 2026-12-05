@@ -78,3 +78,26 @@ table.keys td:first-child { color: #ffd28a; font-weight: 700; white-space: nowra
   border-color: rgba(255,210,138,.8);
 }
 #diff-note { margin-bottom: 12px; }
+
+/* v5: end-screen grade + itemized score breakdown */
+#end-grade { margin: 8px 0 2px; }
+.grade {
+  display: inline-block; font-size: 54px; font-weight: 900; line-height: 1;
+  padding: 2px 18px; border-radius: 12px; margin-right: 12px; vertical-align: middle;
+  border: 2px solid currentColor;
+}
+.grade-S { color: #ffd94d; text-shadow: 0 0 26px rgba(255,200,60,.75); }
+.grade-A { color: #6fe3a5; text-shadow: 0 0 20px rgba(111,227,165,.6); }
+.grade-B { color: #7fd4ff; }
+.grade-C { color: #b9cadd; }
+.grade-score { font-size: 24px; font-weight: 800; color: #fff; vertical-align: middle; }
+#end-score { width: 340px; margin: 4px auto 18px; text-align: left; }
+.score-row {
+  display: flex; justify-content: space-between; padding: 4px 2px;
+  font-size: 13.5px; color: #b9cadd;
+  border-bottom: 1px solid rgba(110,180,255,.13);
+}
+.score-row b { color: #ffe2ae; font-variant-numeric: tabular-nums; }
+.score-row.mult b { color: #c792ff; }
+.score-row.total { border-bottom: none; font-weight: 800; color: #fff; font-size: 16px; }
+.score-row.total b { color: #fff; }

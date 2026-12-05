@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Perihelion Drift — Gravity Route Survey</title>
+<title>Perihelion Drift — 9 Worlds, 11 Discoveries, 2 Endings</title>
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/hud.css">
 </head>
@@ -12,7 +12,7 @@
 
 <!-- ======== HUD: resources (top-left) ======== -->
 <div id="hud-resources" class="panel">
-  <div class="panel-title">PERIHELION DRIFT</div>
+  <div class="panel-title">PERIHELION DRIFT <span class="hint">9 worlds · 11 discoveries · 2 endings</span></div>
   <div class="res-row"><span class="res-label">FUEL</span>
     <div class="bar"><div id="fuel-fill"></div></div>
     <span id="fuel-num" class="res-num">120</span></div>
@@ -22,6 +22,12 @@
   <div class="res-row"><span class="res-label">DATA CORE</span>
     <span id="core-pips" class="pips"></span>
     <span id="core-num" class="res-num">0 / 1</span></div>
+  <div class="res-row"><span class="res-label">DISCOVERIES</span>
+    <span id="disc-pips" class="pips small-pips"></span>
+    <span id="disc-num" class="res-num">0 / 11</span></div>
+  <div class="res-row"><span class="res-label">SCORE</span>
+    <span id="score-num" class="res-num score">0</span>
+    <span class="hint">graded S/A/B/C at the gate</span></div>
   <div class="res-row small"><span class="res-label">MISSION</span>
     <span id="clock" class="res-num">00:00</span>
     <span class="res-label">WARP</span><span id="warp" class="res-num">×1</span>
@@ -45,7 +51,7 @@
 
 <!-- ======== HUD: discovery log (bottom-left) ======== -->
 <div id="hud-log" class="panel">
-  <div class="panel-title">DISCOVERY LOG</div>
+  <div class="panel-title">DISCOVERY LOG <span class="hint" id="log-count">0 / 11 found</span></div>
   <ul id="log-list"></ul>
 </div>
 
@@ -70,16 +76,16 @@
 <!-- ======== overlays ======== -->
 <div id="overlay-start" class="overlay">
   <div class="overlay-box">
-    <div class="kicker">A GRAVITY ROUTE SURVEY</div>
+    <div class="kicker">9 WORLDS · 11 DISCOVERIES · 2 ENDINGS · 1 STAR</div>
     <h1>PERIHELION<br>DRIFT</h1>
     <p class="lede">Your ship rides real gravity. The dashed line is your future —
       bend it around planets to slingshot for free, burn fuel only when the
       window is right, and bring the survey home through the jump gate.</p>
     <div class="brief-grid">
-      <div><b>1 · ROUTE</b><span>7 planets orbit the star. Positions change — wait for windows with time warp (T). Solar flares blow outward; ride them.</span></div>
-      <div><b>2 · SCAN</b><span>Enter a planet's ring and press E. Gather <b>4 samples</b> and the <b>data core</b> on Umbra. Scan order matters: outer first resolves the comet early, inner first hears the wreck.</span></div>
+      <div><b>1 · ROUTE</b><span>9 planets orbit the star — rain world, twilight world, ringed desert, ice giant and more. Positions change — wait for windows with time warp (T). Solar flares blow outward; ride them.</span></div>
+      <div><b>2 · SCAN</b><span>Enter a planet's ring and press E. 11 discoveries to log: gather <b>4 samples</b> and the <b>data core</b> on Umbra. Scan order matters: outer first resolves the comet early, inner first hears the wreck.</span></div>
       <div><b>3 · REFUEL</b><span>Mine the asteroid belt (E), harvest ice worlds, or salvage the Kestrel-9 wreck — fuel for time. A slingshot costs nothing.</span></div>
-      <div><b>4 · DEPART</b><span>The core alone opens the far jump gate: depart early for an express ending, or bring 4 samples too for the full survey — before the storm closes the lane. Don't kiss the star.</span></div>
+      <div><b>4 · DEPART</b><span>The core alone opens the far jump gate: depart early for an express ending, or bring 4 samples too for the full survey — both are scored and graded S/A/B/C, before the storm closes the lane. Don't kiss the star.</span></div>
     </div>
     <div class="diff-row" role="group" aria-label="Difficulty">
       <button type="button" class="diff-btn selected" data-diff="standard">1 · STANDARD</button>
@@ -105,7 +111,7 @@
       <tr><td>M</td><td>Mute audio</td></tr>
       <tr><td>R</td><td>Restart the survey</td></tr>
     </table>
-    <p class="lede small">Thrust spools up: a tap nudges for docking, a held burn pushes hard — and the brake hint calls out stopping distance when you close on your lock too fast. The data core alone opens the gate (express ending); 4 samples plus the core is the full survey. Scanning an outer world first resolves the Halo Comet early; starting inner hears the Kestrel-9 beacon first. Difficulty is picked on the launch screen (1 / 2): Perihelion flies on 95 fuel with the storm at 13:00.</p>
+    <p class="lede small">Thrust spools up: a tap nudges for docking, a held burn pushes hard — and the brake hint calls out stopping distance when you close on your lock too fast. The data core alone opens the gate (express ending); 4 samples plus the core is the full survey. Scanning an outer world first resolves the Halo Comet early; starting inner hears the Kestrel-9 beacon first. Difficulty is picked on the launch screen (1 / 2): Perihelion flies on 95 fuel with the storm at 13:00 and scores ×1.35. Scoring: samples, discoveries (11 total across 9 worlds, the comet and the wreck), slingshots, mined rocks, fuel left and time to spare all pay — an express dash and a thorough full survey can both earn an S.</p>
     <p class="lede small">Gravity is always on. Fly close past a planet on the
       correct side and it will throw you onward for free — the dashed
       prediction line shows the throw before you commit. The target panel's
@@ -120,7 +126,9 @@
     <div class="kicker" id="end-kicker">SURVEY COMPLETE</div>
     <h2 id="end-title">Through the Gate</h2>
     <p class="lede" id="end-body">—</p>
+    <div id="end-grade"></div>
     <div id="end-stats"></div>
+    <div id="end-score"></div>
     <button id="btn-again">↻ &nbsp;FLY IT AGAIN (R)</button>
   </div>
 </div>
@@ -135,6 +143,9 @@
 <script src="js/audio-synth.js"></script>
 <script src="js/input-controls.js"></script>
 <script src="js/hud-panels.js"></script>
+<script src="js/effects-renderer.js"></script>
+<script src="js/planet-renderer.js"></script>
+<script src="js/overlay-renderer.js"></script>
 <script src="js/render-system.js"></script>
 <script src="js/particle-system.js"></script>
 <script src="js/camera-control.js"></script>

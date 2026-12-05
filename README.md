@@ -6,14 +6,14 @@
 
 **Perihelion Drift — A Gravity Route Survey.** An original offline space exploration
 game for the desktop browser. Your survey ship flies under real gravity from a star and
-seven planets, with a live cyan trajectory-prediction line showing where momentum will
+nine planets — eleven discoveries counting the Halo Comet and the wreck Kestrel-9, with a live cyan trajectory-prediction line showing where momentum will
 carry you. Slingshot past planets to save fuel, click a world to lock it and read its
 distance, relative velocity, estimated fuel cost and whether its window is open, scan
 planets and a comet for samples, mine the asteroid belt, salvage the drifting wreck
 Kestrel-9, ride out solar flares, and recover the Umbra data core — then reach the jump
 gate before the solar storm closes the lane at 15:00. Every discovery changes the route:
 the second scan wakes an anomaly signal that unlocks the Halo Comet, and the wreck's
-fuel costs six stationary seconds against the storm clock. Keyboard + mouse, synthesized
+fuel costs six stationary seconds against the storm clock. The gate accepts a core-only express run or the full survey of four samples plus the core; either way the run is scored (samples, discoveries, slingshots, mining, fuel and time remaining, difficulty multiplier) and graded S/A/B/C on the settlement screen. Keyboard + mouse, synthesized
 WebAudio sound, no libraries, no network requests, no external assets.
 
 ## Run it

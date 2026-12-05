@@ -12,8 +12,8 @@ PD.Game = (function () {
   /* Two difficulty tiers: starting fuel + storm clock. Standard keeps
      the v3 balance; Perihelion trades tanks and time for bragging rights. */
   var DIFFICULTIES = {
-    standard:   { label: 'STANDARD',   fuel: 120, stormAt: 900 },
-    perihelion: { label: 'PERIHELION', fuel: 95,  stormAt: 780 }
+    standard:   { label: 'STANDARD',   fuel: 120, stormAt: 900, scoreMult: 1.0 },
+    perihelion: { label: 'PERIHELION', fuel: 95,  stormAt: 780, scoreMult: 1.35 }
   };
   /* Solar flares: warned 25 s ahead, then 18 s of outward solar wind.
      Riding it outward is free speed; fighting it inward is a tax. */
@@ -350,6 +350,40 @@ PD.Game = (function () {
     return t;
   }
 
+
+  /* ---- scoring (v5): express speed and full-survey thoroughness both
+     pay. Pure function of state, so the HUD can show a live score and
+     the end screen can itemize it. Time/ending bonuses land on a win. */
+  function discoveriesFound() {
+    var n = 0;
+    S.PLANETS.forEach(function (p) { if (p.scanned) n++; });
+    if (S.comet.scanned) n++;
+    if (S.wreck.scanned) n++;
+    return n;
+  }
+  function scoreBreakdown() {
+    var won = state.mode === 'won';
+    var rows = [
+      { label: 'Samples (' + state.samples + ')', pts: Math.min(state.samples, 6) * 400 },
+      { label: 'Data core', pts: state.cores >= NEED_CORES ? 1000 : 0 },
+      { label: 'Discoveries (' + discoveriesFound() + '/' + S.DISCOVERY_TOTAL + ')',
+        pts: discoveriesFound() * 250 },
+      { label: 'Slingshots (' + state.slingshots + ')', pts: state.slingshots * 150 },
+      { label: 'Asteroids mined (' + state.mined + ')', pts: Math.min(state.mined, 10) * 50 },
+      { label: 'Fuel remaining (' + Math.floor(Math.max(0, state.fuel)) + ')',
+        pts: Math.floor(Math.max(0, state.fuel)) * 6 },
+      { label: 'Time bonus', pts: won ? Math.max(0, Math.round(state.stormAt - state.time)) * 2 : 0 },
+      { label: state.ending === 'express' ? 'Express ending' : 'Full-survey ending',
+        pts: won ? (state.ending === 'express' ? 800 : 1500) : 0 }
+    ];
+    var subtotal = rows.reduce(function (a, r) { return a + r.pts; }, 0);
+    var mult = DIFFICULTIES[state.difficulty].scoreMult;
+    var total = Math.round(subtotal * mult);
+    var grade = !won ? '—'
+      : total >= 7600 ? 'S' : total >= 6000 ? 'A' : total >= 4400 ? 'B' : 'C';
+    return { rows: rows, subtotal: subtotal, mult: mult, total: total, grade: grade };
+  }
+
   reset();
   return {
     state: state, reset: reset, updateRules: updateRules,
@@ -357,6 +391,7 @@ PD.Game = (function () {
     cargoReady: cargoReady, gateState: gateState,
     objectiveText: objectiveText, setDifficulty: setDifficulty,
     stormLabel: stormLabel, DIFFICULTIES: DIFFICULTIES,
+    scoreBreakdown: scoreBreakdown, discoveriesFound: discoveriesFound,
     NEED_SAMPLES: NEED_SAMPLES, NEED_CORES: NEED_CORES, FUEL_MAX: FUEL_MAX,
     STORM_AT: STORM_AT, FLARE_WINDOWS: FLARE_WINDOWS
   };
