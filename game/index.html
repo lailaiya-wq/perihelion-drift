@@ -77,12 +77,17 @@
       window is right, and bring the survey home through the jump gate.</p>
     <div class="brief-grid">
       <div><b>1 · ROUTE</b><span>7 planets orbit the star. Positions change — wait for windows with time warp (T). Solar flares blow outward; ride them.</span></div>
-      <div><b>2 · SCAN</b><span>Enter a planet's ring and press E. Gather <b>4 samples</b> and the <b>data core</b> on Umbra.</span></div>
+      <div><b>2 · SCAN</b><span>Enter a planet's ring and press E. Gather <b>4 samples</b> and the <b>data core</b> on Umbra. Scan order matters: outer first resolves the comet early, inner first hears the wreck.</span></div>
       <div><b>3 · REFUEL</b><span>Mine the asteroid belt (E), harvest ice worlds, or salvage the Kestrel-9 wreck — fuel for time. A slingshot costs nothing.</span></div>
-      <div><b>4 · DEPART</b><span>Reach the far jump gate with the cargo aboard — before the solar storm closes the lane at 15:00. Don't kiss the star.</span></div>
+      <div><b>4 · DEPART</b><span>The core alone opens the far jump gate: depart early for an express ending, or bring 4 samples too for the full survey — before the storm closes the lane. Don't kiss the star.</span></div>
     </div>
+    <div class="diff-row" role="group" aria-label="Difficulty">
+      <button type="button" class="diff-btn selected" data-diff="standard">1 · STANDARD</button>
+      <button type="button" class="diff-btn" data-diff="perihelion">2 · PERIHELION</button>
+    </div>
+    <div id="diff-note" class="hint center">STANDARD · 120 fuel · storm closes the gate at 15:00</div>
     <button id="btn-launch">▶ &nbsp;LAUNCH SURVEY</button>
-    <div class="hint center">WASD thrust · Space brake · E scan · click planet to lock · wheel zoom · M mute</div>
+    <div class="hint center">WASD thrust (tap = nudge, hold = push) · Space brake · E scan · click planet to lock · wheel zoom · M mute</div>
   </div>
 </div>
 
@@ -91,7 +96,7 @@
     <h2>Flight Manual</h2>
     <table class="keys">
       <tr><td>W A S D / ←↑↓→</td><td>Thrust (burns fuel, tail flame shows the burn)</td></tr>
-      <tr><td>Space</td><td>Retro brake — kills velocity, burns fuel</td></tr>
+      <tr><td>Space</td><td>Retro brake — damped stop, burns fuel; the STOP marker shows where you'll halt</td></tr>
       <tr><td>E</td><td>Scan planet / comet in ring · mine asteroid nearby</td></tr>
       <tr><td>Mouse click</td><td>Lock a planet, the comet, or the gate as target</td></tr>
       <tr><td>Mouse wheel</td><td>Zoom the system view</td></tr>
@@ -100,6 +105,7 @@
       <tr><td>M</td><td>Mute audio</td></tr>
       <tr><td>R</td><td>Restart the survey</td></tr>
     </table>
+    <p class="lede small">Thrust spools up: a tap nudges for docking, a held burn pushes hard — and the brake hint calls out stopping distance when you close on your lock too fast. The data core alone opens the gate (express ending); 4 samples plus the core is the full survey. Scanning an outer world first resolves the Halo Comet early; starting inner hears the Kestrel-9 beacon first. Difficulty is picked on the launch screen (1 / 2): Perihelion flies on 95 fuel with the storm at 13:00.</p>
     <p class="lede small">Gravity is always on. Fly close past a planet on the
       correct side and it will throw you onward for free — the dashed
       prediction line shows the throw before you commit. The target panel's
@@ -130,6 +136,8 @@
 <script src="js/input-controls.js"></script>
 <script src="js/hud-panels.js"></script>
 <script src="js/render-system.js"></script>
+<script src="js/particle-system.js"></script>
+<script src="js/camera-control.js"></script>
 <script src="js/main-loop.js"></script>
 </body>
 </html>

@@ -34,7 +34,7 @@ h2 { font-size: 32px; letter-spacing: .1em; color: #eaf4ff; margin: 6px 0 10px; 
 .lede { font-size: 14.5px; line-height: 1.55; color: #b9cadd; }
 .lede.small { font-size: 13px; text-align: left; margin-top: 12px; }
 .brief-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 20px; text-align: left;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 14px; text-align: left;
 }
 .brief-grid div {
   background: rgba(30,52,92,.45); border: 1px solid rgba(110,180,255,.22);
@@ -65,3 +65,16 @@ table.keys td:first-child { color: #ffd28a; font-weight: 700; white-space: nowra
   background: rgba(8,14,30,.8); border: 1px solid rgba(255,180,94,.5);
   padding: 8px 22px; border-radius: 8px;
 }
+
+/* Difficulty picker on the launch screen */
+.diff-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 6px; }
+.diff-btn {
+  font-size: 12.5px; letter-spacing: .14em; padding: 8px 18px;
+  color: #b9cadd; background: rgba(30,52,92,.55);
+  border: 1px solid rgba(110,180,255,.35); box-shadow: none;
+}
+.diff-btn.selected {
+  color: #081226; background: linear-gradient(180deg, #ffd98f, #ffab4a);
+  border-color: rgba(255,210,138,.8);
+}
+#diff-note { margin-bottom: 12px; }

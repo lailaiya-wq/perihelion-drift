@@ -47,7 +47,7 @@
   background: rgba(4,8,20,.75); border: 1px solid rgba(110,180,255,.22);
 }
 
-#log-list { list-style: none; max-height: 176px; overflow: hidden; }
+#log-list { list-style: none; max-height: 254px; overflow: hidden; }
 #log-list li {
   font-size: 12px; line-height: 1.4; color: #b9cadd; padding: 4px 0 4px 10px;
   border-left: 2px solid rgba(110,180,255,.35); margin-bottom: 5px;

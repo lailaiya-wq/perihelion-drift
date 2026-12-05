@@ -7,6 +7,12 @@ window.PD = window.PD || {};
 PD.Audio = (function () {
   'use strict';
   var ctx = null, master = null, thrustGain = null, muted = false;
+  /* Loudness normalization (v4): every voice shares one peak ceiling,
+     the thrust loop sits under it, and a compressor on the master bus
+     catches layered peaks (discovery thump + arpeggio + shimmer). */
+  var PEAK_CAP = 0.15;      /* max gain of any single tone */
+  var THRUST_PEAK = 0.10;   /* thrust loop ceiling at full spool */
+  var MASTER_LEVEL = 0.55;
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -14,8 +20,11 @@ PD.Audio = (function () {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.55;
-    master.connect(ctx.destination);
+    master.gain.value = muted ? 0 : MASTER_LEVEL;
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 18;
+    comp.ratio.value = 10; comp.attack.value = 0.004; comp.release.value = 0.24;
+    master.connect(comp); comp.connect(ctx.destination);
     startPad();
     startThrustLoop();
   }
@@ -53,9 +62,11 @@ PD.Audio = (function () {
     src.start();
   }
 
-  function setThrust(on) {
+  /* level 0..1 (thrust spool) or boolean. Gain never exceeds THRUST_PEAK. */
+  function setThrust(level) {
     if (!ctx || !thrustGain) return;
-    thrustGain.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, 0.08);
+    var l = level === true ? 1 : Math.max(0, Math.min(1, level || 0));
+    thrustGain.gain.setTargetAtTime(THRUST_PEAK * l, ctx.currentTime, 0.08);
   }
 
   function tone(freq, dur, type, vol, delay, glideTo) {
@@ -66,18 +77,19 @@ PD.Audio = (function () {
     o.frequency.setValueAtTime(freq, t0);
     if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
     g.gain.setValueAtTime(0, t0);
-    g.gain.linearRampToValueAtTime(vol || 0.18, t0 + 0.02);
+    g.gain.linearRampToValueAtTime(Math.min(vol || 0.12, PEAK_CAP), t0 + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(master);
     o.start(t0); o.stop(t0 + dur + 0.05);
   }
 
   return {
+    PEAK_CAP: PEAK_CAP, THRUST_PEAK: THRUST_PEAK, MASTER_LEVEL: MASTER_LEVEL,
     init: init,
     setThrust: setThrust,
     toggleMute: function () {
       muted = !muted;
-      if (master) master.gain.value = muted ? 0 : 0.55;
+      if (master) master.gain.value = muted ? 0 : MASTER_LEVEL;
       return muted;
     },
     isMuted: function () { return muted; },
@@ -85,28 +97,29 @@ PD.Audio = (function () {
     scanStart: function () { tone(520, 0.5, 'sine', 0.10, 0, 1040); },
     scanTick: function (p) { tone(700 + p * 700, 0.09, 'sine', 0.07); },
     discovery: function () {
-      /* Layered: sub thump, rising arpeggio, high shimmer tail. */
-      tone(130.8, 0.8, 'sine', 0.22);
+      /* Layered: sub thump, rising arpeggio, high shimmer tail.
+         Peaks normalized: thump at cap, arp under it, shimmer faint. */
+      tone(130.8, 0.8, 'sine', PEAK_CAP);
       [523.3, 659.3, 784, 1046.5].forEach(function (f, i) {
-        tone(f, 0.9, 'triangle', 0.16, i * 0.11);
+        tone(f, 0.9, 'triangle', 0.10, i * 0.11);
       });
-      tone(2093, 1.4, 'sine', 0.05, 0.42);
-      tone(1568, 1.1, 'sine', 0.06, 0.30);
+      tone(2093, 1.4, 'sine', 0.04, 0.42);
+      tone(1568, 1.1, 'sine', 0.05, 0.30);
     },
     anomaly: function () {
-      tone(392, 1.2, 'sine', 0.16, 0, 587.3);
-      tone(587.3, 1.4, 'sine', 0.13, 0.35, 880);
+      tone(392, 1.2, 'sine', 0.12, 0, 587.3);
+      tone(587.3, 1.4, 'sine', 0.10, 0.35, 880);
     },
     mined: function () { tone(340, 0.18, 'square', 0.06); tone(510, 0.28, 'triangle', 0.14, 0.08); },
     alarm: function () { tone(220, 0.35, 'sawtooth', 0.10); tone(220, 0.35, 'sawtooth', 0.10, 0.4); },
     slingshot: function () { tone(300, 0.7, 'sine', 0.12, 0, 900); },
     win: function () {
       [392, 523.3, 659.3, 784, 1046.5, 1318.5].forEach(function (f, i) {
-        tone(f, 1.3, 'triangle', 0.17, i * 0.16);
+        tone(f, 1.3, 'triangle', 0.11, i * 0.16);
       });
     },
     crash: function () {
-      tone(160, 1.1, 'sawtooth', 0.20, 0, 38);
+      tone(160, 1.1, 'sawtooth', PEAK_CAP, 0, 38);
       tone(90, 1.4, 'square', 0.12, 0.05, 30);
     }
   };

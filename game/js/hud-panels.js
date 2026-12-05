@@ -142,7 +142,8 @@ PD.Hud = (function () {
     }
     /* gate diamond */
     var gx = cx + S.gate.x * scale, gy = cy + S.gate.y * scale;
-    ctx.strokeStyle = G.cargoReady() ? '#6fe3a5' : '#ffb45e';
+    var gs = G.gateState();
+    ctx.strokeStyle = gs === 'full' ? '#6fe3a5' : gs === 'express' ? '#7fd4ff' : '#ffb45e';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(gx, gy - 5); ctx.lineTo(gx + 5, gy); ctx.lineTo(gx, gy + 5); ctx.lineTo(gx - 5, gy);

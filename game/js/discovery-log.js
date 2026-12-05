@@ -6,7 +6,7 @@ window.PD = window.PD || {};
 PD.Log = (function () {
   'use strict';
   var listEl = null;
-  var MAX = 6;
+  var MAX = 5; /* five full entries fit the panel, no half-line */
 
   function fmtTime(t) {
     var m = Math.floor(t / 60), s = Math.floor(t % 60);
@@ -34,11 +34,11 @@ PD.Log = (function () {
     while (listEl.children.length > MAX) listEl.removeChild(listEl.lastChild);
   }
 
-  function seedBriefing() {
+  function seedBriefing(stormLabel) {
     clear();
-    add(0, 'Survey begun', 'orbit established outside Vespera. Gravity is your engine; fuel is for corrections.', '');
-    add(0, 'Route note', 'dashed line = predicted path. Bend it past a planet for a free slingshot.', '');
-    add(0, 'Signal trace', 'the Umbra data core is pinging faintly at the system edge. Samples first, core last, gate before the 15:00 storm.', 'anomaly');
+    add(0, 'Survey begun', 'orbit established outside Vespera. Gravity is your engine; fuel is for corrections. Taps nudge, held burns push.', '');
+    add(0, 'Route note', 'scan order matters: an outer world first resolves the comet early; staying inner hears the wreck beacon first.', '');
+    add(0, 'Signal trace', 'the Umbra data core is pinging faintly at the system edge. The core alone opens the gate — samples make it a full survey. Storm at ' + (stormLabel || '15:00') + '.', 'anomaly');
   }
 
   return { init: init, add: add, clear: clear, seedBriefing: seedBriefing, fmtTime: fmtTime };

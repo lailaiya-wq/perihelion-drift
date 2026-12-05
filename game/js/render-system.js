@@ -23,6 +23,37 @@ PD.Render = (function () {
     return spots;
   });
 
+  /* Seeded cloud bands + polar-cap jitter per planet (v4 detail layer).
+     Fixed at load: surfaces gain structure without shimmering. */
+  var BANDS = S.PLANETS.map(function (p, idx) {
+    var seed = 987654 + idx * 31337;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    var bands = [];
+    var n = p.clouds || 0;
+    for (var i = 0; i < n; i++) {
+      bands.push({ y: -0.72 + (1.44 * (i + 0.5)) / Math.max(1, n) + (rnd() - 0.5) * 0.12,
+                   h: 0.10 + rnd() * 0.13, phase: rnd() * 6.28,
+                   amp: 0.03 + rnd() * 0.05, alpha: 0.10 + rnd() * 0.10 });
+    }
+    var capJitter = [];
+    for (var j = 0; j < 9; j++) capJitter.push(0.75 + rnd() * 0.5);
+    return { bands: bands, capJitter: capJitter };
+  });
+
+  /* Star granulation: fixed convection cells across the disc. */
+  var GRANULES = (function () {
+    var seed = 424242;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    var cells = [];
+    for (var i = 0; i < 120; i++) {
+      var a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 0.90;
+      cells.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d,
+                   r: 0.035 + rnd() * 0.075, light: rnd() < 0.55,
+                   alpha: 0.05 + rnd() * 0.09 });
+    }
+    return cells;
+  })();
+
   function worldToScreen(state, x, y) {
     return {
       x: (x - state.cam.x) * state.cam.zoom + W / 2,
@@ -248,6 +279,23 @@ PD.Render = (function () {
     body.addColorStop(1, '#ff9a3d');
     ctx.fillStyle = body;
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    /* Granulation cells + limb darkening, clipped to the disc. */
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip();
+    GRANULES.forEach(function (c) {
+      ctx.fillStyle = c.light
+        ? 'rgba(255,252,230,' + c.alpha + ')'
+        : 'rgba(214,110,30,' + c.alpha + ')';
+      ctx.beginPath();
+      ctx.ellipse(c.dx * r, c.dy * r, c.r * r, c.r * r * 0.78, c.dx * 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    var limb = ctx.createRadialGradient(0, 0, r * 0.62, 0, 0, r);
+    limb.addColorStop(0, 'rgba(0,0,0,0)');
+    limb.addColorStop(1, 'rgba(180,70,10,0.38)');
+    ctx.fillStyle = limb;
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.restore();
     label(ctx, 'Solace', 0, r + 20, '#ffd9a0', 13);
   }
 
@@ -270,6 +318,9 @@ PD.Render = (function () {
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = halo;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 2.1, 0, Math.PI * 2); ctx.fill();
+
+    /* Ring bands, far half first so the body occludes them. */
+    if (p.ringBands) drawRingBands(ctx, p, Math.PI, Math.PI * 2);
 
     /* Body lit from the star: gradient centre pushed starward, so the
        far side falls into night. */
@@ -301,6 +352,40 @@ PD.Render = (function () {
                   sp.r * p.size, sp.r * p.size * 0.72, sp.dx * 2, 0, Math.PI * 2);
       ctx.fill();
     });
+    /* Layered cloud bands: seeded wavy strata over the spots. */
+    var detail = BANDS[S.PLANETS.indexOf(p)];
+    detail.bands.forEach(function (b) {
+      ctx.fillStyle = 'rgba(255,255,255,' + b.alpha + ')';
+      ctx.beginPath();
+      for (var bx = -1; bx <= 1.001; bx += 0.125) {
+        var by = b.y + Math.sin(bx * 3.1 + b.phase) * b.amp;
+        var px = p.x + bx * p.size, py = p.y + by * p.size;
+        if (bx === -1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (var bx2 = 1; bx2 >= -1.001; bx2 -= 0.125) {
+        var by2 = b.y + b.h + Math.sin(bx2 * 3.1 + b.phase) * b.amp;
+        ctx.lineTo(p.x + bx2 * p.size, p.y + by2 * p.size);
+      }
+      ctx.closePath(); ctx.fill();
+    });
+    /* Polar caps with a seeded ragged edge. */
+    if (p.caps) {
+      [-1, 1].forEach(function (side) {
+        ctx.fillStyle = 'rgba(240,250,255,' + (0.34 + 0.4 * p.caps) + ')';
+        ctx.beginPath();
+        for (var ci = 0; ci <= 8; ci++) {
+          var cx = -0.62 + ci * 0.155;
+          var edge = 0.80 - 0.10 * p.caps * detail.capJitter[ci] -
+            0.16 * Math.pow(Math.abs(cx) / 0.62, 2);
+          var px2 = p.x + cx * p.size;
+          var py2 = p.y + side * edge * p.size;
+          if (ci === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+        }
+        ctx.lineTo(p.x + 0.62 * p.size, p.y + side * p.size);
+        ctx.lineTo(p.x - 0.62 * p.size, p.y + side * p.size);
+        ctx.closePath(); ctx.fill();
+      });
+    }
     /* Terminator shadow deepening the night side */
     var term = ctx.createLinearGradient(
       p.x + Math.cos(toStar) * p.size, p.y + Math.sin(toStar) * p.size,
@@ -316,13 +401,7 @@ PD.Render = (function () {
     ctx.arc(p.x, p.y, p.size + 0.8, toStar - 1.15, toStar + 1.15);
     ctx.stroke();
 
-    if (p.ring) {
-      ctx.strokeStyle = 'rgba(232,214,160,0.65)';
-      ctx.lineWidth = 3.2 / zoom + 1;
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y, p.size * 1.75, p.size * 0.5, -0.35, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    if (p.ringBands) drawRingBands(ctx, p, 0, Math.PI);
     if (p.scanned) {
       ctx.fillStyle = '#6fe3a5';
       ctx.font = 'bold ' + (15 / zoom) + 'px sans-serif';
@@ -333,6 +412,24 @@ PD.Render = (function () {
           state.target === p ? '#ffe2ae' : '#cfe2f5', 13.5 / Math.max(0.55, zoom));
     /* Scan progress arc */
     if (state.scan && state.scan.body === p) drawScanArc(ctx, state, p);
+  }
+
+  /* Concentric ring strata (Aureline wears three, Boreas one faint).
+     Drawn in two halves around the body for a real over/under read. */
+  function drawRingBands(ctx, p, a0, a1) {
+    var bands = [
+      { r: 1.42, w: 0.10, alpha: 0.50 },
+      { r: 1.68, w: 0.16, alpha: 0.72 },
+      { r: 1.98, w: 0.07, alpha: 0.38 }
+    ];
+    for (var i = 0; i < (p.ringBands || 0); i++) {
+      var b = bands[i];
+      ctx.strokeStyle = 'rgba(232,214,160,' + b.alpha + ')';
+      ctx.lineWidth = Math.max(1.1, p.size * b.w);
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, p.size * b.r, p.size * b.r * 0.30, -0.35, a0, a1);
+      ctx.stroke();
+    }
   }
 
   function drawScanArc(ctx, state, body) {
@@ -391,11 +488,12 @@ PD.Render = (function () {
   }
 
   function drawGate(ctx, state, t) {
-    var gpos = S.gate, ready = G.cargoReady();
+    var gpos = S.gate, gs = G.gateState(), ready = gs !== 'locked';
     var pulse = 1 + 0.07 * Math.sin(t * 2.4);
     var R = gpos.size * pulse;
     var glow = ctx.createRadialGradient(gpos.x, gpos.y, 4, gpos.x, gpos.y, R * 2.6);
-    glow.addColorStop(0, ready ? 'rgba(111,227,165,0.40)' : 'rgba(255,180,94,0.32)');
+    glow.addColorStop(0, gs === 'full' ? 'rgba(111,227,165,0.40)'
+      : gs === 'express' ? 'rgba(127,212,255,0.40)' : 'rgba(255,180,94,0.32)');
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(gpos.x, gpos.y, R * 2.6, 0, Math.PI * 2); ctx.fill();
@@ -403,7 +501,7 @@ PD.Render = (function () {
     ctx.save();
     ctx.translate(gpos.x, gpos.y);
     ctx.rotate(t * 0.35);
-    ctx.strokeStyle = ready ? '#6fe3a5' : '#ffb45e';
+    ctx.strokeStyle = gs === 'full' ? '#6fe3a5' : gs === 'express' ? '#7fd4ff' : '#ffb45e';
     ctx.lineWidth = 5 / state.cam.zoom + 1.5;
     for (var i = 0; i < 6; i++) {
       ctx.beginPath();
@@ -417,9 +515,10 @@ PD.Render = (function () {
     disc.addColorStop(1, 'rgba(120,180,255,0.05)');
     ctx.fillStyle = disc;
     ctx.beginPath(); ctx.arc(gpos.x, gpos.y, R * 0.82, 0, Math.PI * 2); ctx.fill();
-    label(ctx, ready ? 'JUMP GATE — OPEN' : 'JUMP GATE',
+    label(ctx, gs === 'full' ? 'JUMP GATE — OPEN'
+            : gs === 'express' ? 'JUMP GATE — CORE RUN' : 'JUMP GATE',
           gpos.x, gpos.y + R + 30 / state.cam.zoom,
-          ready ? '#6fe3a5' : '#ffd9a0', 14);
+          gs === 'full' ? '#6fe3a5' : gs === 'express' ? '#a8e2ff' : '#ffd9a0', 14);
   }
 
   /* The Kestrel-9: a broken freighter hull tumbling slowly, beacon
@@ -491,10 +590,24 @@ PD.Render = (function () {
     ctx.rotate(sh.angle);
     var s = 1 / Math.max(0.62, zoom) * 1.18; /* ship stays bold zoomed out */
     ctx.scale(s, s);
-    /* Tail flame */
-    if (sh.thrusting || sh.braking) {
+    /* Engine glow, graded by spool: idle ember, cruise halo, full burn. */
+    var level = sh.thrustLevel || 0;
+    var burning = sh.thrusting || sh.braking;
+    var glowR = burning ? 12 + 22 * level : 8;
+    var eg = ctx.createRadialGradient(-11, 0, 1, -11, 0, glowR);
+    eg.addColorStop(0, burning
+      ? 'rgba(255,214,150,' + (0.35 + 0.45 * level) + ')'
+      : 'rgba(140,200,255,0.20)');
+    eg.addColorStop(0.55, burning
+      ? 'rgba(255,150,70,' + (0.16 + 0.26 * level) + ')'
+      : 'rgba(140,200,255,0.06)');
+    eg.addColorStop(1, 'rgba(255,140,60,0)');
+    ctx.fillStyle = eg;
+    ctx.beginPath(); ctx.arc(-11, 0, glowR, 0, Math.PI * 2); ctx.fill();
+    /* Tail flame, length follows the spool. */
+    if (burning) {
       var flick = 0.8 + Math.random() * 0.45;
-      var fl = 26 * flick;
+      var fl = (13 + 19 * level) * flick;
       var fg = ctx.createLinearGradient(-10, 0, -10 - fl, 0);
       fg.addColorStop(0, 'rgba(255,246,220,0.95)');
       fg.addColorStop(0.35, 'rgba(255,180,80,0.85)');
@@ -525,8 +638,20 @@ PD.Render = (function () {
     ctx.moveTo(17, 0); ctx.lineTo(4, -4.5); ctx.lineTo(-8, -13);
     ctx.stroke();
     ctx.restore();
+    /* While braking, mark where the burn would bring you to a stop. */
+    var sp0 = Math.hypot(sh.vx, sh.vy);
+    if (sh.braking && sp0 > 8 && PD.Physics) {
+      var sd = PD.Physics.stoppingDistance(sp0);
+      var sx = sh.x + sh.vx / sp0 * sd, sy = sh.y + sh.vy / sp0 * sd;
+      ctx.strokeStyle = 'rgba(255,210,138,0.75)';
+      ctx.lineWidth = 1.6 / zoom;
+      ctx.setLineDash([5 / zoom, 5 / zoom]);
+      ctx.beginPath(); ctx.arc(sx, sy, 10 / zoom, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      label(ctx, 'STOP ≈' + Math.round(sd), sx, sy - 16 / zoom, '#ffe2ae', 11 / Math.max(0.6, zoom));
+    }
     /* Velocity vector */
-    var sp = Math.hypot(sh.vx, sh.vy);
+    var sp = sp0;
     if (sp > 6) {
       ctx.strokeStyle = 'rgba(255,255,255,0.55)';
       ctx.lineWidth = 1.6 / zoom;
