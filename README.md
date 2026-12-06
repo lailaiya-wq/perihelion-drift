@@ -13,7 +13,15 @@ planets and a comet for samples, mine the asteroid belt, salvage the drifting wr
 Kestrel-9, ride out solar flares, and recover the Umbra data core — then reach the jump
 gate before the solar storm closes the lane at 15:00. Every discovery changes the route:
 the second scan wakes an anomaly signal that unlocks the Halo Comet, and the wreck's
-fuel costs six stationary seconds against the storm clock. The gate accepts a core-only express run or the full survey of four samples plus the core; either way the run is scored (samples, discoveries, slingshots, mining, fuel and time remaining, difficulty multiplier) and graded S/A/B/C on the settlement screen. Keyboard + mouse, synthesized
+fuel costs six stationary seconds against the storm clock. Every discovery pauses the
+survey for a draft of three upgrade cards — six stackable systems (ion engine, wide
+scanner, aux tank, aegis shield, cryo brakes, solar sail) — so each run builds a
+different ship and flies a different route. Flare windows are rolled per run with a
+live countdown, a storm front wall sweeps inward over the last five minutes and drains
+fuel outside it, and scanning has a timing ring you pulse on the green band for bonus
+progress and fuel. The run autosaves and the menu offers Continue; a four-step
+first-flight coach covers thrust, lock, pulse and draft. Night-side city lights,
+auroras and ring shadows mark the inhabited worlds. The gate accepts a core-only express run or the full survey of four samples plus the core; either way the run is scored (samples, discoveries, slingshots, mining, fuel and time remaining, difficulty multiplier) and graded S/A/B/C on the settlement screen. Keyboard + mouse, synthesized
 WebAudio sound, no libraries, no network requests, no external assets.
 
 ## Run it

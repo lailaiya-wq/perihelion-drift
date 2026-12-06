@@ -23,6 +23,7 @@ PD.Render = (function () {
     ctx.translate(-cam.x, -cam.y);
 
     PD.Effects.orbits(ctx, state);
+    PD.Effects.stormFront(ctx, state, t);
     PD.Effects.belt(ctx, state);
     PD.Effects.prediction(ctx, state, prediction);
     PD.Effects.trail(ctx, state);

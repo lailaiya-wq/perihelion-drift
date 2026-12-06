@@ -105,3 +105,25 @@
 #hud-resources { width: 312px; }
 #hud-resources .panel-title { letter-spacing: .16em; white-space: nowrap; }
 #hud-resources .panel-title .hint { letter-spacing: .02em; font-size: 10.5px; }
+
+/* v6: upgrade chips + first-flight coach */
+.res-row.upgrades { align-items: flex-start; }
+#upgrades-row { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.chip {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #ffe2ae;
+  background: rgba(255,180,94,.14); border: 1px solid rgba(255,200,120,.45);
+  border-radius: 20px; padding: 2px 8px; white-space: nowrap;
+}
+.chip.none { color: #7e93ad; background: none; border-style: dashed; font-weight: 600; }
+#tutorial { right: 14px; bottom: 44px; width: 248px; z-index: 21; }
+#tutorial ul { list-style: none; }
+#tutorial li {
+  font-size: 12px; line-height: 1.4; color: #b9cadd;
+  padding: 3px 0 3px 20px; position: relative;
+}
+#tutorial li::before {
+  content: "○"; position: absolute; left: 2px; color: #ffb45e; font-weight: 800;
+}
+#tutorial li.done { color: #6f87a3; text-decoration: line-through; }
+#tutorial li.done::before { content: "✓"; color: #6fe3a5; }
+#tutorial b { color: #ffe2ae; }

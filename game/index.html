@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Perihelion Drift — 9 Worlds, 11 Discoveries, 2 Endings</title>
+<title>Perihelion Drift — 9 Worlds, 11 Discoveries, Upgrade Drafts, 2 Endings</title>
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/hud.css">
 </head>
@@ -25,9 +25,11 @@
   <div class="res-row"><span class="res-label">DISCOVERIES</span>
     <span id="disc-pips" class="pips small-pips"></span>
     <span id="disc-num" class="res-num">0 / 11</span></div>
+  <div class="res-row upgrades"><span class="res-label">UPGRADES</span>
+    <span id="upgrades-row"><span class="chip none">no upgrades yet — scan a world</span></span></div>
   <div class="res-row"><span class="res-label">SCORE</span>
     <span id="score-num" class="res-num score">0</span>
-    <span class="hint">graded S/A/B/C at the gate</span></div>
+    <span class="hint">S/A/B/C at the gate</span></div>
   <div class="res-row small"><span class="res-label">MISSION</span>
     <span id="clock" class="res-num">00:00</span>
     <span class="res-label">WARP</span><span id="warp" class="res-num">×1</span>
@@ -65,6 +67,24 @@
 </div>
 <div id="toast"></div>
 
+<!-- ======== first-flight coach (v6) ======== -->
+<div id="tutorial" class="panel hidden">
+  <div class="panel-title">FIRST FLIGHT</div>
+  <ul>
+    <li id="tut-thrust">Burn with <b>WASD</b> — tap to nudge, hold to push</li>
+    <li id="tut-lock"><b>Click</b> a planet to lock it as target</li>
+    <li id="tut-scan">Enter its ring, press <b>E</b> to scan — <b>E</b> again on the green band to pulse</li>
+    <li id="tut-draft">Pick 1 of 3 <b>upgrades</b> after each discovery</li>
+  </ul>
+</div>
+
+<!-- ======== upgrade draft (v6) ======== -->
+<div id="upgrade-draft" class="hidden">
+  <div id="draft-title">DISCOVERY UPGRADE — CHOOSE 1 OF 3</div>
+  <div id="draft-cards"></div>
+  <div class="hint center">click a card or press 1 / 2 / 3 · upgrades stack · the storm clock is paused</div>
+</div>
+
 <!-- ======== discovery card ======== -->
 <div id="card" class="hidden">
   <div id="card-kicker">DISCOVERY</div>
@@ -83,16 +103,18 @@
       window is right, and bring the survey home through the jump gate.</p>
     <div class="brief-grid">
       <div><b>1 · ROUTE</b><span>9 planets orbit the star — rain world, twilight world, ringed desert, ice giant and more. Positions change — wait for windows with time warp (T). Solar flares blow outward; ride them.</span></div>
-      <div><b>2 · SCAN</b><span>Enter a planet's ring and press E. 11 discoveries to log: gather <b>4 samples</b> and the <b>data core</b> on Umbra. Scan order matters: outer first resolves the comet early, inner first hears the wreck.</span></div>
+      <div><b>2 · SCAN + UPGRADE</b><span>Enter a planet's ring and press E — press E again as the timing ring crosses green to surge. <b>Every discovery drafts 1 of 3 ship upgrades</b> (engine, scanner, tank, shield… they stack). 11 discoveries: gather <b>4 samples</b> and the <b>data core</b> on Umbra.</span></div>
       <div><b>3 · REFUEL</b><span>Mine the asteroid belt (E), harvest ice worlds, or salvage the Kestrel-9 wreck — fuel for time. A slingshot costs nothing.</span></div>
-      <div><b>4 · DEPART</b><span>The core alone opens the far jump gate: depart early for an express ending, or bring 4 samples too for the full survey — both are scored and graded S/A/B/C, before the storm closes the lane. Don't kiss the star.</span></div>
+      <div><b>4 · DEPART</b><span>The core alone opens the far jump gate: depart early for an express ending, or bring 4 samples too for the full survey — both scored S/A/B/C. Flares roll at random times, and in the last 5:00 a <b>storm front wall</b> sweeps inward draining fuel outside it. Don't kiss the star.</span></div>
     </div>
     <div class="diff-row" role="group" aria-label="Difficulty">
       <button type="button" class="diff-btn selected" data-diff="standard">1 · STANDARD</button>
       <button type="button" class="diff-btn" data-diff="perihelion">2 · PERIHELION</button>
     </div>
     <div id="diff-note" class="hint center">STANDARD · 120 fuel · storm closes the gate at 15:00</div>
+    <button id="btn-continue" class="hidden">↻ &nbsp;CONTINUE SURVEY</button>
     <button id="btn-launch">▶ &nbsp;LAUNCH SURVEY</button>
+    <div class="hint center">autosaves in this browser — Continue restores ship, build and discoveries</div>
     <div class="hint center">WASD thrust (tap = nudge, hold = push) · Space brake · E scan · click planet to lock · wheel zoom · M mute</div>
   </div>
 </div>
@@ -103,7 +125,8 @@
     <table class="keys">
       <tr><td>W A S D / ←↑↓→</td><td>Thrust (burns fuel, tail flame shows the burn)</td></tr>
       <tr><td>Space</td><td>Retro brake — damped stop, burns fuel; the STOP marker shows where you'll halt</td></tr>
-      <tr><td>E</td><td>Scan planet / comet in ring · mine asteroid nearby</td></tr>
+      <tr><td>E</td><td>Scan planet / comet in ring · mine asteroid nearby · while scanning, E again on the green band = pulse surge (+scan, +6 fuel)</td></tr>
+      <tr><td>1 / 2 / 3</td><td>Pick an upgrade card after each discovery (or click it) — engine, scanner, tank, shield, brakes, sail; they stack</td></tr>
       <tr><td>Mouse click</td><td>Lock a planet, the comet, or the gate as target</td></tr>
       <tr><td>Mouse wheel</td><td>Zoom the system view</td></tr>
       <tr><td>T or + / −</td><td>Time warp ×1 ×2 ×4 ×8 — wait out bad windows</td></tr>
@@ -136,7 +159,12 @@
 <div id="paused-tag" class="hidden">❚❚ PAUSED — P to resume</div>
 
 <script src="js/star-system.js"></script>
+<script src="js/dynamic-events.js"></script>
+<script src="js/upgrade-system.js"></script>
 <script src="js/game-state.js"></script>
+<script src="js/score-system.js"></script>
+<script src="js/objective-text.js"></script>
+<script src="js/save-system.js"></script>
 <script src="js/gravity-physics.js"></script>
 <script src="js/orbit-prediction.js"></script>
 <script src="js/discovery-log.js"></script>
@@ -144,7 +172,10 @@
 <script src="js/input-controls.js"></script>
 <script src="js/hud-panels.js"></script>
 <script src="js/effects-renderer.js"></script>
+<script src="js/planet-detail-renderer.js"></script>
 <script src="js/planet-renderer.js"></script>
+<script src="js/upgrade-draft-ui.js"></script>
+<script src="js/end-screen.js"></script>
 <script src="js/overlay-renderer.js"></script>
 <script src="js/render-system.js"></script>
 <script src="js/particle-system.js"></script>

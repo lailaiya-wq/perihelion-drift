@@ -17,6 +17,8 @@ window.PD = window.PD || {};
   PD.Log.init();
   PD.Hud.init();
   PD.Log.seedBriefing(G.stormLabel());
+  var saveTimer = 0;
+  function autosave() { if (PD.Save) PD.Save.save(state); }
 
   /* ---------- overlays ---------- */
   var ovStart = document.getElementById('overlay-start');
@@ -27,6 +29,9 @@ window.PD = window.PD || {};
   function launch() {
     PD.Audio.init();
     if (state.mode === 'menu') {
+      if (PD.Save) PD.Save.clear(); /* fresh survey replaces the save */
+      G.reset();
+      state.mode = 'flying';
       state.mode = 'flying';
       /* The menu backdrop turns, but every survey launches from the same
          fixed phase — deterministic starts, stable screenshots. */
@@ -40,6 +45,8 @@ window.PD = window.PD || {};
     }
   }
   function restart() {
+    if (PD.Save) PD.Save.clear();
+    if (PD.DraftUi) PD.DraftUi.hide();
     G.reset();
     state.mode = 'flying';
     ovStart.classList.add('hidden');
@@ -52,6 +59,47 @@ window.PD = window.PD || {};
     PD.Hud.toast('NEW SURVEY — FRESH TANKS, SAME SKY');
   }
   document.getElementById('btn-launch').addEventListener('click', launch);
+  /* Continue (v6): restore the autosaved survey from localStorage. */
+  var btnContinue = document.getElementById('btn-continue');
+  function refreshContinue() {
+    if (!btnContinue || !PD.Save) return;
+    var d = PD.Save.load();
+    btnContinue.classList.toggle('hidden', !d);
+    if (d) btnContinue.textContent = '↻  ' + PD.Save.describe(d);
+  }
+  refreshContinue();
+  if (btnContinue) btnContinue.addEventListener('click', function () {
+    var d = PD.Save && PD.Save.load();
+    if (!d) { refreshContinue(); return; }
+    PD.Audio.init();
+    G.reset();
+    PD.Save.apply(state, d);
+    state.mode = 'flying';
+    S.updatePlanets(state.time); S.updateAsteroids(state.time);
+    S.gatePosAt(state.time, S.gate); S.cometPosAt(state.time, S.comet);
+    S.wreckPosAt(state.time, S.wreck);
+    PD.Camera.snapToShip(state, 0.62);
+    ovStart.classList.add('hidden');
+    PD.Log.seedBriefing(G.stormLabel());
+    PD.Log.add(state.time, 'Survey restored',
+      'autosave loaded — ' + G.discoveriesFound() + '/' +
+      S.DISCOVERY_TOTAL + ' discoveries, build intact.', 'good');
+    PD.Hud.toast('SURVEY RESTORED — WELCOME BACK, PILOT');
+  });
+  /* Upgrade draft (v6): pick by click or keys 1-3. */
+  function pickDraft(id) {
+    var def = G.pickUpgrade(id);
+    if (!def) return;
+    PD.DraftUi.hide();
+    PD.Audio.discovery();
+    burst(state.ship.x, state.ship.y, '255,226,138', 46, 80);
+    shockwave(state.ship.x, state.ship.y, '255,226,138', 64);
+    PD.Hud.toast(def.icon + ' ' + def.name.toUpperCase() + ' INSTALLED');
+    PD.Log.add(state.time, 'Upgrade installed',
+      def.name + ' ×' + PD.Upgrades.count(state, id) + ' — ' + def.desc, 'good');
+    autosave();
+  }
+  if (PD.DraftUi) PD.DraftUi.init({ onPick: pickDraft });
   document.getElementById('btn-again').addEventListener('click', restart);
   /* Difficulty picker (menu): fuel + storm clock, two tiers. */
   var diffNote = document.getElementById('diff-note');
@@ -87,6 +135,10 @@ window.PD = window.PD || {};
         else if (key === 'enter' || key === ' ') launch();
         return;
       }
+      if (state.upgradePending && ['1', '2', '3'].indexOf(key) >= 0) {
+        pickDraft(state.draft[Number(key) - 1]);
+        return;
+      }
       if (key === 'r') { restart(); return; }
       if (state.mode !== 'flying') return;
       if (key === 'e') G.tryAction();
@@ -115,6 +167,7 @@ window.PD = window.PD || {};
       });
       if (best) {
         state.target = best;
+        state.tutorial.lock = true;
         PD.Audio.lock();
         PD.Log.add(state.time, 'Target locked', best.name + ' — ' + best.kind + '.', '');
       }
@@ -162,6 +215,9 @@ window.PD = window.PD || {};
           yieldText(b.yield).replace(/[◆⬢⛽]/g, '').trim() +
           '. Discovery ' + G.discoveriesFound() + '/' + S.DISCOVERY_TOTAL + '.', 'good');
         if (b.yield.cores) PD.Hud.toast('DATA CORE RECOVERED');
+        if (state.upgradePending && PD.DraftUi)
+          PD.DraftUi.show(state, b.name);
+        autosave();
       } else if (ev.type === 'wreck') {
         PD.Audio.anomaly();
         PD.Hud.toast('DRIFTING WRECK DETECTED — KESTREL-9');
@@ -205,6 +261,25 @@ window.PD = window.PD || {};
         PD.Hud.toast('CARGO COMPLETE — THE GATE IS OPEN');
         PD.Log.add(state.time, 'Cargo complete', 'samples + core aboard. Route to the jump gate.', 'good');
         state.target = S.gate;
+      } else if (ev.type === 'scan-pulse') {
+        if (ev.data.hit) {
+          PD.Audio.scanTick(1);
+          burst(state.ship.x, state.ship.y, '255,226,138', 26, 70);
+          PD.Hud.toast('✦ SCAN PULSE — SURGE +6 FUEL');
+        } else PD.Hud.toast('PULSE MISTIMED — WAIT FOR THE GREEN BAND');
+      } else if (ev.type === 'shield-save') {
+        PD.Audio.crash();
+        burst(state.ship.x, state.ship.y, '140,220,255', 70, 110);
+        shockwave(state.ship.x, state.ship.y, '140,220,255', 90);
+        PD.Hud.toast('⛡ AEGIS SHIELD SAVED THE SHIP — ' +
+          ev.data.left + ' CHARGE' + (ev.data.left === 1 ? '' : 'S') + ' LEFT');
+        PD.Log.add(state.time, 'Shield save',
+          'impact absorbed and thrown clear. That charge is spent.', 'warn');
+      } else if (ev.type === 'storm-front') {
+        PD.Audio.alarm();
+        PD.Hud.toast('⚠ OUTSIDE THE STORM FRONT — FUEL DRAINING');
+        PD.Log.add(state.time, 'Storm front',
+          'charged wind outside the wall eats fuel. Get inside it.', 'warn');
       } else if (ev.type === 'mined') {
         PD.Audio.mined();
         burst(ev.data.rock.x, ev.data.rock.y, '255,205,130', 34, 60);
@@ -223,10 +298,13 @@ window.PD = window.PD || {};
         PD.Log.add(state.time, 'Gate refused',
           'it answers to the Umbra data core. Samples decide the ending, the core decides the door.', 'warn');
       } else if (ev.type === 'won') {
+        if (PD.Save) PD.Save.clear();
         PD.Audio.win();
         burst(state.ship.x, state.ship.y, '160,255,210', 90, 110);
         showEnd(true);
       } else if (ev.type === 'lost') {
+        if (PD.Save) PD.Save.clear();
+        if (PD.DraftUi) PD.DraftUi.hide();
         PD.Audio.crash();
         burst(state.ship.x, state.ship.y, '255,160,90', 90, 130);
         showEnd(false, ev.data);
@@ -234,66 +312,7 @@ window.PD = window.PD || {};
     });
   }
 
-  function showEnd(won, data) {
-    document.getElementById('toast').classList.remove('show');
-    var kicker = document.getElementById('end-kicker');
-    var title = document.getElementById('end-title');
-    var body = document.getElementById('end-body');
-    var stats = document.getElementById('end-stats');
-    if (won && state.ending === 'express') {
-      kicker.textContent = 'CORE RECOVERED — EXPRESS DEPARTURE · ' +
-        G.DIFFICULTIES[state.difficulty].label;
-      title.textContent = 'Home Early ✦';
-      body.textContent = 'The gate folds the dark around you and lets go. ' +
-        'The core arrives home; ' + state.samples + ' of ' + G.NEED_SAMPLES +
-        ' samples stay out there, patient as geology. A faster route — ' +
-        'the full survey is still waiting.';
-    } else if (won) {
-      kicker.textContent = 'SURVEY COMPLETE — FULL ENDING · ' +
-        G.DIFFICULTIES[state.difficulty].label;
-      title.textContent = 'Through the Gate ✦';
-      body.textContent = 'The gate folds the dark around you and lets go. ' +
-        'Samples, core, and one good story arrive home together.';
-    } else {
-      kicker.textContent = 'SURVEY LOST';
-      if (data.cause === 'star') {
-        title.textContent = 'Into Solace';
-        body.textContent = 'The prediction line warned you. The star keeps what it catches.';
-      } else if (data.cause === 'planet') {
-        title.textContent = 'Down on ' + (data.body ? data.body.name : 'a planet');
-        body.textContent = 'Scan from the ring, not the surface. Gravity always collects its toll.';
-      } else if (data.cause === 'storm') {
-        title.textContent = 'The Storm Arrives';
-        body.textContent = 'At ' + G.stormLabel() + ' the gate lane drowns in charged wind. The survey waits for a calmer sky — and a faster route.';
-      } else {
-        title.textContent = 'Adrift';
-        body.textContent = 'Empty tanks, slow drift, no rock in reach. Next time, mine the belt or ride a slingshot.';
-      }
-    }
-    stats.innerHTML =
-      '<div><b>' + PD.Log.fmtTime(state.time) + '</b>mission time</div>' +
-      '<div><b>' + G.discoveriesFound() + '/' + S.DISCOVERY_TOTAL + '</b>discoveries</div>' +
-      '<div><b>' + state.slingshots + '</b>slingshots</div>' +
-      '<div><b>' + Math.ceil(state.fuel) + '</b>fuel left</div>';
-    /* Itemized score + grade: express speed vs full-survey depth. */
-    var sc = G.scoreBreakdown();
-    var gradeEl = document.getElementById('end-grade');
-    gradeEl.innerHTML = won
-      ? '<span class="grade grade-' + sc.grade + '">' + sc.grade + '</span>' +
-        '<span class="grade-score">' + sc.total.toLocaleString('en-US') + ' pts</span>'
-      : '<span class="grade-score">' + sc.total.toLocaleString('en-US') + ' pts</span>';
-    var rows = sc.rows.filter(function (r) { return r.pts > 0; }).map(function (r) {
-      return '<div class="score-row"><span>' + r.label + '</span><b>+' +
-        r.pts.toLocaleString('en-US') + '</b></div>';
-    }).join('');
-    if (sc.mult !== 1)
-      rows += '<div class="score-row mult"><span>Perihelion difficulty</span><b>×' +
-        sc.mult + '</b></div>';
-    document.getElementById('end-score').innerHTML = rows +
-      '<div class="score-row total"><span>TOTAL</span><b>' +
-      sc.total.toLocaleString('en-US') + '</b></div>';
-    setTimeout(function () { ovEnd.classList.remove('hidden'); }, won ? 900 : 1100);
-  }
+  function showEnd(won, data) { PD.EndScreen.show(state, won, data); }
 
   /* ---------- particles (particle-system.js) ---------- */
   function burst(x, y, rgb, count, speed) {
@@ -323,8 +342,13 @@ window.PD = window.PD || {};
         slingCooldownUntil = state.time + 20;
         PD.Audio.slingshot();
         PD.Hud.toast('✦ SLINGSHOT OFF ' + closest.name.toUpperCase() + ' — FREE SPEED');
+        var sailFuel = PD.Upgrades && PD.Upgrades.count(state, 'sail')
+          ? 10 * PD.Upgrades.count(state, 'sail') : 0;
+        if (sailFuel)
+          state.fuel = Math.min(state.fuelMax, state.fuel + sailFuel);
         PD.Log.add(state.time, 'Slingshot',
-          closest.name + ' threw you onward. That velocity cost no fuel.', 'good');
+          closest.name + ' threw you onward. That velocity cost no fuel.' +
+          (sailFuel ? ' Solar Sail scooped +' + sailFuel + ' fuel.' : ''), 'good');
         burst(sh.x, sh.y, '140,225,255', 40, 90);
         shockwave(sh.x, sh.y, '140,225,255', 70);
         prevSpeed = speed;
@@ -346,7 +370,7 @@ window.PD = window.PD || {};
       PD.Camera.menuDrift(state, dtReal);
       return;
     }
-    if (state.paused || state.help) return;
+    if (state.paused || state.help || state.upgradePending) return;
 
     accumulator += dtReal * state.warp;
     var guard = 0;
@@ -378,6 +402,12 @@ window.PD = window.PD || {};
     PD.Particles.update(state, dtReal);
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dtReal * 26);
 
+    if (state.ship.thrusting) state.tutorial.thrust = true;
+    /* Autosave every few seconds of flight (v6 continue). */
+    if (state.mode === 'flying') {
+      saveTimer += dtReal;
+      if (saveTimer > 4) { saveTimer = 0; autosave(); }
+    }
     PD.Camera.follow(state, dtReal);
   }
 

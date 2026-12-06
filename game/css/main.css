@@ -101,3 +101,46 @@ table.keys td:first-child { color: #ffd28a; font-weight: 700; white-space: nowra
 .score-row.mult b { color: #c792ff; }
 .score-row.total { border-bottom: none; font-weight: 800; color: #fff; font-size: 16px; }
 .score-row.total b { color: #fff; }
+
+/* v6: upgrade draft cards + continue button */
+#btn-continue {
+  display: block; margin: 0 auto 10px; font-size: 14px;
+  color: #dff3e4; background: linear-gradient(180deg, #2e7d5b, #1d5c40);
+  box-shadow: 0 6px 22px rgba(80,220,160,.30);
+}
+#upgrade-draft {
+  position: absolute; left: 53.5%; top: 100px; transform: translateX(-50%);
+  z-index: 36; text-align: center; width: 700px; max-width: 94vw;
+  padding: 14px 16px 10px; border-radius: 14px;
+  background: linear-gradient(165deg, rgba(16,28,56,.94), rgba(6,10,24,.96));
+  border: 1px solid rgba(255,210,138,.55);
+  box-shadow: 0 22px 60px rgba(0,0,0,.65);
+  animation: card-in .4s cubic-bezier(.2,1.4,.4,1);
+}
+#draft-title {
+  font-size: 13px; font-weight: 800; letter-spacing: .30em;
+  color: #ffd28a; margin-bottom: 11px;
+}
+#draft-cards { display: flex; gap: 12px; justify-content: center; }
+.draft-card {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 5px; padding: 14px 13px 12px; text-align: center; position: relative;
+  color: #dce8f5; letter-spacing: normal;
+  background: linear-gradient(170deg, rgba(38,62,110,.92), rgba(14,24,48,.95));
+  border: 1px solid rgba(140,200,255,.45); border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.45);
+  transition: transform .12s, border-color .12s;
+}
+.draft-card:hover {
+  transform: translateY(-4px); border-color: #ffd28a; filter: none;
+  box-shadow: 0 16px 34px rgba(255,180,80,.28);
+}
+.draft-key {
+  position: absolute; top: 8px; left: 10px; font-size: 11px; font-weight: 800;
+  color: #081226; background: #ffd28a; border-radius: 4px; padding: 1px 7px;
+}
+.draft-icon { font-size: 34px; line-height: 1.1; }
+.draft-name { font-size: 16px; font-weight: 800; letter-spacing: .06em; color: #fff; }
+.draft-desc { font-size: 12px; line-height: 1.45; color: #b9cadd; font-weight: 400; }
+.draft-owned { font-size: 11px; font-weight: 700; color: #6fe3a5; letter-spacing: .08em; }
+#upgrade-draft .hint { margin-top: 9px; }

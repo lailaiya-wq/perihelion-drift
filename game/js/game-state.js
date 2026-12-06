@@ -16,15 +16,25 @@ PD.Game = (function () {
     perihelion: { label: 'PERIHELION', fuel: 95,  stormAt: 780, scoreMult: 1.35 }
   };
   /* Solar flares: warned 25 s ahead, then 18 s of outward solar wind.
-     Riding it outward is free speed; fighting it inward is a tax. */
-  var FLARE_WINDOWS = [[240, 258], [545, 563]];
+     Riding it outward is free speed; fighting it inward is a tax.
+     v6: the two windows are rolled per run (no more memorised clock) —
+     first flare somewhere in 3:30-5:00, second in 8:30-10:20. */
+  var FLARE_WINDOWS = [[240, 258], [545, 563]]; /* fallback / docs */
+  /* Dynamic-event math lives in dynamic-events.js (PD.Dynamic). */
+  var rollFlares = PD.Dynamic.rollFlares;
+  var stormFrontRadius = PD.Dynamic.stormFrontRadius;
 
   var state = {
     mode: 'menu',            // menu | flying | won | lost
     paused: false, help: false,
     time: 0, warp: 1,
     ship: { x: 0, y: 0, vx: 0, vy: 0, angle: 0, thrusting: false, braking: false },
-    fuel: 120, samples: 0, cores: 0,
+    fuel: 120, fuelMax: FUEL_MAX, samples: 0, cores: 0,
+    upgrades: {}, shield: 0,          /* v6 upgrade draft build */
+    upgradePending: false, draft: [], /* survey pauses while choosing */
+    flareWindows: FLARE_WINDOWS.slice(),
+    stormFrontR: 1750, inStormFront: false, shieldInvulnUntil: 0,
+    tutorial: { thrust: false, lock: false, scan: false },
     scansDone: 0, mined: 0, slingshots: 0,
     target: null,            // locked planet / comet / gate object
     scan: null,              // { body, progress } while scanning
@@ -64,6 +74,13 @@ PD.Game = (function () {
     state.ship.thrusting = false; state.ship.braking = false;
     state.ship.thrustLevel = 0;
     state.fuel = DIFFICULTIES[state.difficulty].fuel;
+    state.fuelMax = FUEL_MAX;
+    state.upgrades = {}; state.shield = 0;
+    state.upgradePending = false; state.draft = [];
+    state.flareWindows = rollFlares();
+    state.stormFrontR = 1750; state.inStormFront = false;
+    state.shieldInvulnUntil = 0;
+    state.tutorial = { thrust: false, lock: false, scan: false };
     state.stormAt = DIFFICULTIES[state.difficulty].stormAt;
     state.ending = null; state.outerFirst = false;
     state.cargoAnnounced = false; state.coreAnnounced = false;
@@ -106,20 +123,24 @@ PD.Game = (function () {
   }
 
   /* Nearest body the player could scan right now (planet or comet). */
+  function ringOf(body) {
+    return body.scanRing *
+      (PD.Upgrades ? PD.Upgrades.scanRingMult(state) : 1);
+  }
   function scannableBody() {
     var sh = state.ship, best = null, bestD = 1e9;
     S.PLANETS.forEach(function (p) {
       if (p.scanned) return;
       var d = dist(sh.x, sh.y, p.x, p.y);
-      if (d < p.scanRing && d < bestD) { best = p; bestD = d; }
+      if (d < ringOf(p) && d < bestD) { best = p; bestD = d; }
     });
     if (S.comet.revealed && !S.comet.scanned) {
       var dc = dist(sh.x, sh.y, S.comet.x, S.comet.y);
-      if (dc < S.comet.scanRing && dc < bestD) { best = S.comet; bestD = dc; }
+      if (dc < ringOf(S.comet) && dc < bestD) { best = S.comet; bestD = dc; }
     }
     if (S.wreck.revealed && !S.wreck.scanned) {
       var dw = dist(sh.x, sh.y, S.wreck.x, S.wreck.y);
-      if (dw < S.wreck.scanRing && dw < bestD) best = S.wreck;
+      if (dw < ringOf(S.wreck) && dw < bestD) best = S.wreck;
     }
     return best;
   }
@@ -146,8 +167,14 @@ PD.Game = (function () {
     var y = body.yield;
     state.samples += y.samples;
     state.cores += y.cores;
-    state.fuel = Math.min(FUEL_MAX, state.fuel + y.fuel);
+    state.fuel = Math.min(state.fuelMax, state.fuel + y.fuel);
     emit('discovery', { body: body });
+    /* v6: every discovery drafts an upgrade; the survey pauses until
+       the pilot picks (keys 1-3 / click). Build choice is the game. */
+    if (PD.Upgrades) {
+      state.draft = PD.Upgrades.draftFor(state.scansDone);
+      state.upgradePending = true;
+    }
     /* Route fork: scan order decides which discovery breaks first.
        An outer world first (Boreas and beyond) resolves the comet
        anomaly immediately; an inner start hears the Kestrel-9 beacon
@@ -184,12 +211,52 @@ PD.Game = (function () {
     }
   }
 
+  /* Scan timing ring (v6): while scanning, a ring shrinks toward the
+     green target band on a 1.2 s cycle. Pressing E as it crosses the
+     band surges the scan (+35% progress, +6 fuel); mistiming costs a
+     beat. One attempt per cycle — rhythm, not mashing. */
+  var PULSE_CYCLE = PD.Dynamic.PULSE_CYCLE;
+  var pulsePhase = PD.Dynamic.pulsePhase;
+  var pulseQuality = PD.Dynamic.pulseQuality;
+  function tryScanPulse() {
+    var scan = state.scan;
+    if (!scan) return null;
+    var cycle = Math.floor(scan.progress / PULSE_CYCLE);
+    if (scan.pulseCycle === cycle) return null;
+    scan.pulseCycle = cycle;
+    if (pulseQuality(pulsePhase(scan)) === 'hit') {
+      scan.progress += scan.needed * 0.35;
+      scan.pulseHits = (scan.pulseHits || 0) + 1;
+      state.fuel = Math.min(state.fuelMax, state.fuel + 6);
+      emit('scan-pulse', { body: scan.body, hit: true });
+      if (scan.progress >= scan.needed) finishScan(scan.body);
+      return 'hit';
+    }
+    scan.progress = Math.max(0, scan.progress - 0.18);
+    emit('scan-pulse', { body: scan.body, hit: false });
+    return 'miss';
+  }
+
+  function pickUpgrade(id) {
+    if (!state.upgradePending || state.draft.indexOf(id) < 0) return null;
+    var def = PD.Upgrades.apply(state, id);
+    state.upgradePending = false;
+    state.draft = [];
+    emit('upgrade-picked', { def: def });
+    return def;
+  }
+
   function tryAction() {
-    if (state.mode !== 'flying' || state.scan) return;
+    if (state.mode !== 'flying' || state.upgradePending) return;
+    if (state.scan) { tryScanPulse(); return; }
     var body = scannableBody();
     if (body) {
-      /* Salvage is slow work: the wreck takes 6 s, planets 2.4 s. */
-      state.scan = { body: body, progress: 0, needed: body === S.wreck ? 6 : 2.4 };
+      /* Salvage is slow work: the wreck takes 6 s, planets 2.4 s;
+         the Wide Scanner upgrade cuts both. */
+      var base = body === S.wreck ? 6 : 2.4;
+      state.scan = { body: body, progress: 0, pulseHits: 0, pulseCycle: -1,
+        needed: base * (PD.Upgrades ? PD.Upgrades.scanTimeMult(state) : 1) };
+      state.tutorial.scan = true;
       emit('scan-start', { body: body });
       return;
     }
@@ -197,7 +264,7 @@ PD.Game = (function () {
     if (rock) {
       rock.mined = true;
       state.mined++;
-      state.fuel = Math.min(FUEL_MAX, state.fuel + 20);
+      state.fuel = Math.min(state.fuelMax, state.fuel + 20);
       emit('mined', { rock: rock });
     }
   }
@@ -205,14 +272,14 @@ PD.Game = (function () {
   /* Per-frame rule checks, called after physics with sim dt. */
   function updateRules(dt) {
     var sh = state.ship;
-    if (state.mode !== 'flying') return;
+    if (state.mode !== 'flying' || state.upgradePending) return;
 
     /* Scanning: stay inside the ring; drifting out pauses (not cancels)
        progress — forgiving on purpose, gravity is opponent enough. */
     if (state.scan) {
       var b = state.scan.body;
       var d = dist(sh.x, sh.y, b.x, b.y);
-      if (d < b.scanRing * 1.25) {
+      if (d < ringOf(b) * 1.25) {
         state.scan.progress += dt;
         if (state.scan.progress >= state.scan.needed) finishScan(b);
       }
@@ -221,7 +288,7 @@ PD.Game = (function () {
     /* Context prompt */
     if (state.scan) {
       state.prompt = (state.scan.body === S.wreck ? 'Salvaging ' : 'Scanning ') +
-        state.scan.body.name + '… hold position in the ring';
+        state.scan.body.name + '… press E as the ring hits green (+scan, +fuel)';
       state.promptBody = state.scan.body;
     } else {
       var sb = scannableBody();
@@ -248,8 +315,9 @@ PD.Game = (function () {
 
     /* Solar flare state machine: warning → active wind → clear. */
     var flareNow = 'none';
-    for (var fi = 0; fi < FLARE_WINDOWS.length; fi++) {
-      var w0 = FLARE_WINDOWS[fi][0], w1 = FLARE_WINDOWS[fi][1];
+    var wins = state.flareWindows || FLARE_WINDOWS;
+    for (var fi = 0; fi < wins.length; fi++) {
+      var w0 = wins[fi][0], w1 = wins[fi][1];
       if (state.time >= w0 && state.time < w1) flareNow = 'active';
       else if (state.time >= w0 - 25 && state.time < w0) flareNow = 'warning';
     }
@@ -267,12 +335,32 @@ PD.Game = (function () {
       state.stormWarned = 1; emit('storm-warn', { left: state.stormAt - state.time });
     }
 
-    /* Collisions: star and planet surfaces are fatal. Scan rings sit well
-       outside surfaces, so a careful pilot never has to graze. */
-    if (dist(sh.x, sh.y, 0, 0) < S.STAR.r + 4) return lose('star');
+    /* Storm front: outside the closing wall, charged wind eats fuel. */
+    state.stormFrontR = stormFrontRadius(state.time, state.stormAt);
+    var shipR = Math.sqrt(sh.x * sh.x + sh.y * sh.y);
+    var outsideFront = state.time >= state.stormAt - 300 &&
+      shipR > state.stormFrontR;
+    if (outsideFront) {
+      state.fuel = Math.max(0, state.fuel - 1.2 * dt);
+      state.shake = Math.max(state.shake, 2.2);
+      if (!state.inStormFront) {
+        state.inStormFront = true;
+        emit('storm-front', {});
+      }
+    } else state.inStormFront = false;
+
+    /* Collisions: star and planet surfaces are fatal — unless an
+       Aegis Shield charge throws the ship clear (v6). Scan rings sit
+       well outside surfaces, so a careful pilot never has to graze. */
+    if (dist(sh.x, sh.y, 0, 0) < S.STAR.r + 4) {
+      if (!shieldSave(0, 0, S.STAR.r)) return lose('star');
+    }
     for (var i = 0; i < S.PLANETS.length; i++) {
       var p = S.PLANETS[i];
-      if (dist(sh.x, sh.y, p.x, p.y) < p.size + 3) return lose('planet', p);
+      if (dist(sh.x, sh.y, p.x, p.y) < p.size + 3) {
+        if (!shieldSave(p.x, p.y, p.size)) return lose('planet', p);
+        break;
+      }
     }
 
     /* The gate: core aboard = departure (express or full by samples);
@@ -302,6 +390,13 @@ PD.Game = (function () {
     } else { state.strandedTimer = 0; state.fuelWarned = false; }
   }
 
+  /* Aegis Shield save: bounce math in dynamic-events.js. */
+  function shieldSave(cx, cy, surfaceR) {
+    if (!PD.Dynamic.shieldBounce(state, cx, cy, surfaceR)) return false;
+    emit('shield-save', { left: state.shield });
+    return true;
+  }
+
   function win() {
     state.mode = 'won';
     state.ending = cargoReady() ? 'full' : 'express';
@@ -314,75 +409,17 @@ PD.Game = (function () {
     emit('lost', { cause: cause, body: body || null });
   }
 
-  function objectiveText() {
-    var tag = '[' + DIFFICULTIES[state.difficulty].label +
-      ' · storm ' + stormLabel() + '] ';
-    var t;
-    if (cargoReady())
-      t = tag + 'Cargo aboard — ride gravity out to the Jump Gate and go home.';
-    else if (state.cores >= NEED_CORES)
-      t = tag + 'Core aboard — the gate is open for an express departure, ' +
-        'or gather samples (' + state.samples + '/' + NEED_SAMPLES +
-        ') for the full survey.';
-    else {
-      var parts = [];
-      if (state.samples < NEED_SAMPLES)
-        parts.push('gather samples (' + state.samples + '/' + NEED_SAMPLES + ')');
-      parts.push('recover the data core on Umbra');
-      t = tag + 'Objective: scan planets to ' + parts.join(' and ') +
-        ', then reach the jump gate.';
-    }
-    if (!cargoReady() && S.comet.revealed && !S.comet.scanned)
-      t += state.outerFirst
-        ? ' Outer-first route: the Halo Comet resolved early — catch it while it dives.'
-        : ' The Halo Comet signal is live — worth a detour.';
-    else if (!cargoReady() && S.wreck.revealed && !S.wreck.scanned)
-      t += ' Kestrel-9 wreck drifting: salvage trades time for fuel.';
-    if (state.flare === 'warning')
-      t += ' ⚠ Solar flare inbound — wind will blow outward.';
-    else if (state.flare === 'active')
-      t += ' ☀ Flare wind blowing outward — ride it or shelter behind a planet.';
-    if (state.time >= state.stormAt - 300) {
-      var left = Math.max(0, state.stormAt - state.time);
-      t += ' Solar storm closes the gate in ' +
-        Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2) + '.';
-    }
-    return t;
-  }
+  function objectiveText() { return PD.Objective.text(state); }
 
-
-  /* ---- scoring (v5): express speed and full-survey thoroughness both
-     pay. Pure function of state, so the HUD can show a live score and
-     the end screen can itemize it. Time/ending bonuses land on a win. */
   function discoveriesFound() {
     var n = 0;
-    S.PLANETS.forEach(function (p) { if (p.scanned) n++; });
+    S.PLANETS.forEach(function (pl) { if (pl.scanned) n++; });
     if (S.comet.scanned) n++;
     if (S.wreck.scanned) n++;
     return n;
   }
-  function scoreBreakdown() {
-    var won = state.mode === 'won';
-    var rows = [
-      { label: 'Samples (' + state.samples + ')', pts: Math.min(state.samples, 6) * 400 },
-      { label: 'Data core', pts: state.cores >= NEED_CORES ? 1000 : 0 },
-      { label: 'Discoveries (' + discoveriesFound() + '/' + S.DISCOVERY_TOTAL + ')',
-        pts: discoveriesFound() * 250 },
-      { label: 'Slingshots (' + state.slingshots + ')', pts: state.slingshots * 150 },
-      { label: 'Asteroids mined (' + state.mined + ')', pts: Math.min(state.mined, 10) * 50 },
-      { label: 'Fuel remaining (' + Math.floor(Math.max(0, state.fuel)) + ')',
-        pts: Math.floor(Math.max(0, state.fuel)) * 6 },
-      { label: 'Time bonus', pts: won ? Math.max(0, Math.round(state.stormAt - state.time)) * 2 : 0 },
-      { label: state.ending === 'express' ? 'Express ending' : 'Full-survey ending',
-        pts: won ? (state.ending === 'express' ? 800 : 1500) : 0 }
-    ];
-    var subtotal = rows.reduce(function (a, r) { return a + r.pts; }, 0);
-    var mult = DIFFICULTIES[state.difficulty].scoreMult;
-    var total = Math.round(subtotal * mult);
-    var grade = !won ? '—'
-      : total >= 7600 ? 'S' : total >= 6000 ? 'A' : total >= 4400 ? 'B' : 'C';
-    return { rows: rows, subtotal: subtotal, mult: mult, total: total, grade: grade };
-  }
+  /* Scoring lives in score-system.js (PD.Score). */
+  function scoreBreakdown() { return PD.Score.breakdown(state); }
 
   reset();
   return {
@@ -392,6 +429,10 @@ PD.Game = (function () {
     objectiveText: objectiveText, setDifficulty: setDifficulty,
     stormLabel: stormLabel, DIFFICULTIES: DIFFICULTIES,
     scoreBreakdown: scoreBreakdown, discoveriesFound: discoveriesFound,
+    pickUpgrade: pickUpgrade, ringOf: ringOf,
+    pulsePhase: pulsePhase, pulseQuality: pulseQuality,
+    tryScanPulse: tryScanPulse, stormFrontRadius: stormFrontRadius,
+    rollFlares: rollFlares,
     NEED_SAMPLES: NEED_SAMPLES, NEED_CORES: NEED_CORES, FUEL_MAX: FUEL_MAX,
     STORM_AT: STORM_AT, FLARE_WINDOWS: FLARE_WINDOWS
   };

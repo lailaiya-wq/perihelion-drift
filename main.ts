@@ -8,7 +8,15 @@
 // fuel, and choose your route: scan order decides whether the Halo Comet or the wreck
 // beacon resolves first, and the gate accepts either a core-only express run or the
 // full survey of four samples plus the Umbra data core, before the solar storm closes
-// the lane. Two difficulty grades trade fuel against the storm clock; thrust spools up
+// the lane. Every discovery pauses the survey for a draft of three upgrade cards —
+// six stackable systems (ion engine, wide scanner, aux tank, aegis shield, cryo
+// brakes, solar sail) — so the same sky supports a different build and route each
+// run. Flare windows are rolled per run with a live countdown, and in the last five
+// minutes a storm front wall sweeps inward, draining fuel from any ship caught
+// outside it. Scanning has a timing ring: pulse on the green band for progress and
+// fuel. The run autosaves to localStorage and the menu offers Continue with a
+// summary; a four-step first-flight coach teaches thrust, lock, pulse and draft.
+// Two difficulty grades trade fuel against the storm clock; thrust spools up
 // progressively so taps nudge and holds burn. Every run is scored — samples, discoveries, slingshots, fuel and time left — and graded S/A/B/C, with the full survey outscoring an express run at equal pace.
 //
 // This file hands the entry in: it copies game/ and screenshots/ next to itself into the

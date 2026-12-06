@@ -226,6 +226,8 @@ PD.Bodies = (function () {
         ctx.closePath(); ctx.fill();
       });
     }
+    /* Ring shadow cast across the disc (v6 detail layer). */
+    if (PD.PlanetDetail) PD.PlanetDetail.ringShadow(ctx, p, R);
     /* Terminator shadow deepening the night side */
     var term = ctx.createLinearGradient(
       p.x + Math.cos(toStar) * R, p.y + Math.sin(toStar) * R,
@@ -235,6 +237,11 @@ PD.Bodies = (function () {
     ctx.fillStyle = term;
     ctx.fillRect(p.x - R, p.y - R, R * 2, R * 2);
     ctx.restore();
+    /* Night-side city lights + polar aurora (v6 detail layer). */
+    if (PD.PlanetDetail) {
+      PD.PlanetDetail.cityLights(ctx, p, R, toStar);
+      PD.PlanetDetail.aurora(ctx, p, R, toStar, t);
+    }
     ctx.strokeStyle = U.hexA(p.color, 0.85);
     ctx.lineWidth = 2.2 / Math.max(0.6, zoom);
     ctx.beginPath();

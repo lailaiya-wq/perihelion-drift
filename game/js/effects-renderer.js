@@ -139,6 +139,28 @@ PD.Effects = (function () {
     ctx.setLineDash([]);
   }
 
+  /* Storm front wall (v6): a charged orange ring sweeping inward in
+     the last five minutes, with a hatched danger band outside it.
+     The pilot sees the endgame closing, not just a clock. */
+  function stormFront(ctx, state, t) {
+    var R = state.stormFrontR;
+    if (!R || R >= 1700) return;
+    ctx.strokeStyle = 'rgba(255,120,60,0.10)';
+    ctx.lineWidth = 260;
+    ctx.beginPath(); ctx.arc(0, 0, R + 130, 0, Math.PI * 2); ctx.stroke();
+    for (var k = 0; k < 3; k++) {
+      ctx.strokeStyle = 'rgba(255,' + (150 - k * 25) + ',70,' +
+        (0.75 - k * 0.22) + ')';
+      ctx.lineWidth = (3.2 - k * 0.8) / state.cam.zoom;
+      ctx.setLineDash([26 / state.cam.zoom, 14 / state.cam.zoom]);
+      ctx.lineDashOffset = (t * (30 + k * 18)) / state.cam.zoom;
+      ctx.beginPath(); ctx.arc(0, 0, R + k * 16, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    U.label(ctx, '☀ STORM FRONT', 0, -R - 18 / state.cam.zoom,
+            '#ffb45e', 14 / Math.max(0.55, state.cam.zoom));
+  }
+
   function belt(ctx, state) {
     S.asteroids.forEach(function (a) {
       if (a.mined) return;
@@ -222,6 +244,23 @@ PD.Effects = (function () {
     ctx.moveTo(state.ship.x, state.ship.y);
     ctx.lineTo(body.x, body.y);
     ctx.stroke();
+    /* Timing ring (v6): shrinks toward the green band each cycle;
+       press E as it crosses the band to surge the scan. */
+    if (PD.Dynamic) {
+      var phase = PD.Dynamic.pulsePhase(state.scan);
+      var ringR = body.scanRing * (1.25 - 0.55 * phase);
+      var bandR = body.scanRing * (1.25 - 0.55 * 0.73);
+      ctx.strokeStyle = 'rgba(111,227,165,0.9)';
+      ctx.lineWidth = 5 / state.cam.zoom;
+      ctx.beginPath(); ctx.arc(body.x, body.y, bandR, 0, Math.PI * 2); ctx.stroke();
+      var hit = PD.Dynamic.pulseQuality(phase) === 'hit';
+      ctx.strokeStyle = hit ? '#ffe28a' : 'rgba(160,220,255,0.85)';
+      ctx.lineWidth = (hit ? 4 : 2.4) / state.cam.zoom;
+      ctx.beginPath(); ctx.arc(body.x, body.y, ringR, 0, Math.PI * 2); ctx.stroke();
+      if (hit) U.label(ctx, 'E — PULSE!', body.x,
+        body.y - bandR - 16 / state.cam.zoom, '#ffe28a',
+        15 / Math.max(0.55, state.cam.zoom));
+    }
   }
 
   function particles(ctx, state) {
@@ -250,6 +289,7 @@ PD.Effects = (function () {
   }
 
   return { background: background, orbits: orbits, belt: belt,
+           stormFront: stormFront,
            prediction: prediction, trail: trail, scanArc: scanArc,
            particles: particles, shockwaves: shockwaves, vignette: vignette };
 })();

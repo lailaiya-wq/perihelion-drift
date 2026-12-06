@@ -15,7 +15,8 @@ PD.Hud = (function () {
      'clock', 'warp', 'vel', 'objective', 'target-name',
      'target-dist', 'target-relvel', 'target-fuel', 'target-window',
      'minimap', 'prompt', 'toast', 'card', 'card-title', 'card-body',
-     'card-yield', 'card-kicker'].forEach(function (id) {
+     'card-yield', 'card-kicker', 'upgrades-row', 'tutorial',
+     'tut-thrust', 'tut-lock', 'tut-scan', 'tut-draft'].forEach(function (id) {
       el[id] = document.getElementById(id);
     });
   }
@@ -57,10 +58,11 @@ PD.Hud = (function () {
       if (cardTimer <= 0) hideCard();
     }
 
-    var fuelPct = Math.max(0, state.fuel / G.FUEL_MAX * 100);
+    var fuelPct = Math.max(0, state.fuel / (state.fuelMax || G.FUEL_MAX) * 100);
     el['fuel-fill'].style.width = fuelPct + '%';
     el['fuel-fill'].className = state.fuel < 28 ? 'low' : '';
-    el['fuel-num'].textContent = Math.ceil(state.fuel);
+    el['fuel-num'].textContent = Math.ceil(state.fuel) +
+      ' / ' + (state.fuelMax || G.FUEL_MAX);
     el['samples-pips'].innerHTML = pips(Math.min(state.samples, G.NEED_SAMPLES), G.NEED_SAMPLES, '◆');
     el['samples-num'].textContent = state.samples + ' / ' + G.NEED_SAMPLES;
     el['core-pips'].innerHTML = pips(Math.min(state.cores, G.NEED_CORES), G.NEED_CORES, '⬢');
@@ -75,6 +77,8 @@ PD.Hud = (function () {
     var sp = Math.sqrt(state.ship.vx * state.ship.vx + state.ship.vy * state.ship.vy);
     el['vel'].textContent = Math.round(sp);
     el['objective'].textContent = G.objectiveText();
+    updateUpgrades(state);
+    updateTutorial(state);
 
     updateTarget(state);
     drawMinimap(state);
@@ -86,6 +90,41 @@ PD.Hud = (function () {
         state.prompt.replace(/</g, '&lt;');
       el['prompt'].classList.add('show');
     } else el['prompt'].classList.remove('show');
+  }
+
+  var chipsCache = '';
+  function updateUpgrades(state) {
+    if (!el['upgrades-row'] || !PD.Upgrades) return;
+    var chips = PD.Upgrades.chips(state);
+    var key = chips.map(function (c) { return c.label; }).join('|');
+    if (key === chipsCache) return;
+    chipsCache = key;
+    el['upgrades-row'].innerHTML = chips.length
+      ? chips.map(function (c) {
+          return '<span class="chip" title="' + c.title + '">' +
+            c.label + '</span>';
+        }).join('')
+      : '<span class="chip none">no upgrades yet — scan a world</span>';
+  }
+
+  /* First-flight coach: four steps that tick off as the pilot does
+     them, then the panel retires itself. */
+  function updateTutorial(state) {
+    var box = el['tutorial'];
+    if (!box) return;
+    var tut = state.tutorial || {};
+    var drafted = PD.Upgrades && PD.Upgrades.totalPicked(state) > 0;
+    var steps = [
+      ['tut-thrust', tut.thrust], ['tut-lock', tut.lock],
+      ['tut-scan', tut.scan], ['tut-draft', drafted]
+    ];
+    var all = true;
+    steps.forEach(function (st) {
+      if (el[st[0]]) el[st[0]].classList.toggle('done', !!st[1]);
+      if (!st[1]) all = false;
+    });
+    box.classList.toggle('hidden',
+      state.mode !== 'flying' || all);
   }
 
   function updateTarget(state) {
@@ -150,6 +189,17 @@ PD.Hud = (function () {
     if (S.wreck.revealed && !S.wreck.scanned) {
       ctx.fillStyle = '#ffb45e';
       ctx.fillRect(cx + S.wreck.x * scale - 2.2, cy + S.wreck.y * scale - 2.2, 4.4, 4.4);
+    }
+    /* storm front wall (v6): orange ring sweeping inward */
+    if (state.stormFrontR && state.stormFrontR < 1700) {
+      ctx.strokeStyle = state.inStormFront
+        ? 'rgba(255,110,70,.95)' : 'rgba(255,150,80,.65)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, state.stormFrontR * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
     /* gate diamond */
     var gx = cx + S.gate.x * scale, gy = cy + S.gate.y * scale;

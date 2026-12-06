@@ -71,7 +71,8 @@ PD.Physics = (function () {
        Free outward speed if you ride it, a tax if you fight inward. */
     if (state.flare === 'active') {
       var r = Math.max(180, Math.sqrt(sh.x * sh.x + sh.y * sh.y));
-      var wind = 2600 / r; /* ~7 u/s^2 at Vespera, ~2.5 at the gate */
+      /* Solar Sail upgrade rides the wind 2.2x harder per stack. */
+      var wind = 2600 / r * (PD.Upgrades ? PD.Upgrades.flareMult(state) : 1);
       ax += (sh.x / r) * wind;
       ay += (sh.y / r) * wind;
     }
@@ -84,7 +85,8 @@ PD.Physics = (function () {
       sh.thrustLevel = Math.min(1, sh.thrustLevel + dt / SPOOL_UP);
       var nx = input.x / Math.max(1, mag), ny = input.y / Math.max(1, mag);
       var f = thrustFactor(sh.thrustLevel);
-      ax += nx * THRUST * f; ay += ny * THRUST * f;
+      var tm = PD.Upgrades ? PD.Upgrades.thrustMult(state) : 1;
+      ax += nx * THRUST * f * tm; ay += ny * THRUST * f * tm;
       /* Fine taps are cheap too: burn follows the spool. */
       burn = BURN * (0.45 + 0.55 * sh.thrustLevel) * Math.min(1, mag) * dt;
       sh.thrusting = true;
@@ -97,10 +99,12 @@ PD.Physics = (function () {
       if (sp > 1.5) {
         /* Damped brake: firm at speed, gentle near a stop so it settles
            instead of oscillating through zero. */
-        var brakeAcc = BRAKE * (0.62 + 0.38 * Math.min(1, sp / 60));
+        var brakeAcc = BRAKE * (0.62 + 0.38 * Math.min(1, sp / 60)) *
+          (PD.Upgrades ? PD.Upgrades.brakeMult(state) : 1);
         ax += (-sh.vx / sp) * brakeAcc;
         ay += (-sh.vy / sp) * brakeAcc;
-        burn += BURN * dt;
+        burn += BURN * dt *
+          (PD.Upgrades ? PD.Upgrades.brakeBurnMult(state) : 1);
         sh.braking = true;
         sh.thrustDir = Math.atan2(sh.vy, sh.vx);
         sh.thrustLevel = Math.max(sh.thrustLevel, 0.55);
