@@ -2,7 +2,11 @@
    Semi-implicit Euler at small fixed steps: stable orbits, honest
    slingshots. Thrust spools up progressively — a tap is a fine nudge
    for docking, a held burn reaches full strength — so newcomers stop
-   overshooting while a committed burn stays strong. */
+   overshooting while a committed burn stays strong.
+   v7 retune: spool reaches full in 0.62 s (was 0.85) from a finer
+   30% first touch (was 38%), and the retro brake is segmented —
+   firm at cruise speed, easing through approach speed, gentle in
+   the settle band — so stops land closer to the STOP marker. */
 window.PD = window.PD || {};
 
 PD.Physics = (function () {
@@ -10,21 +14,35 @@ PD.Physics = (function () {
   var S = PD.System;
 
   var THRUST = 46;        /* world units / s^2 at full spool */
-  var BRAKE = 40;
-  var SPOOL_UP = 0.85;    /* seconds of held thrust to full strength */
-  var SPOOL_DOWN = 0.22;  /* release decays fast, taps stay taps */
+  var BRAKE = 44;
+  var SPOOL_UP = 0.62;    /* seconds of held thrust to full strength */
+  var SPOOL_DOWN = 0.18;  /* release decays fast, taps stay taps */
   /* Slingshot window (widened in v4: gentler passes count too). */
   var SLING_RADIUS_MULT = 6.5, SLING_MIN_GAIN = 5;
 
-  /* Progressive curve: 38% at first touch, easing to 100% held. */
+  /* Progressive curve: 30% at first touch (fine docking taps),
+     easing to 100% held; the shallower exponent plus the shorter
+     spool means a committed burn bites sooner than in v6. */
   function thrustFactor(level) {
     var l = Math.max(0, Math.min(1, level || 0));
-    return 0.38 + 0.62 * Math.pow(l, 1.35);
+    return 0.30 + 0.70 * Math.pow(l, 1.15);
   }
-  /* Room a full retro burn needs to kill `speed` (damping curve below
-     averages ~34 u/s^2). Drives the brake hint and the STOP marker. */
+  /* Segmented brake damping (v7): full force at cruise speed
+     (>=50), a linear approach band (20-50), and a gentle settle
+     band (<20) that eases into the stop instead of oscillating
+     through zero. Piecewise-linear so there are no force steps. */
+  function brakeFactor(speed) {
+    var sp = Math.max(0, speed || 0);
+    if (sp >= 50) return 1;
+    if (sp >= 20) return 0.80 + 0.20 * (sp - 20) / 30;
+    return 0.52 + 0.28 * (sp / 20);
+  }
+  /* Room a full retro burn needs to kill `speed`: the segmented
+     curve above integrates to an effective ~38.5 u/s^2 over a stop
+     (self-test pins hint vs simulated stop within 12% at three
+     speeds). Drives the brake hint, HUD margin and STOP marker. */
   function stoppingDistance(speed) {
-    return speed * speed / (2 * 34);
+    return speed * speed / (2 * 38.5);
   }
   function slingshotWindow(dist, size, gain) {
     return dist < size * SLING_RADIUS_MULT && gain > SLING_MIN_GAIN;
@@ -97,9 +115,8 @@ PD.Physics = (function () {
     if (input.brake && state.fuel > 0) {
       var sp = Math.sqrt(sh.vx * sh.vx + sh.vy * sh.vy);
       if (sp > 1.5) {
-        /* Damped brake: firm at speed, gentle near a stop so it settles
-           instead of oscillating through zero. */
-        var brakeAcc = BRAKE * (0.62 + 0.38 * Math.min(1, sp / 60)) *
+        /* Segmented brake (v7): cruise / approach / settle bands. */
+        var brakeAcc = BRAKE * brakeFactor(sp) *
           (PD.Upgrades ? PD.Upgrades.brakeMult(state) : 1);
         ax += (-sh.vx / sp) * brakeAcc;
         ay += (-sh.vy / sp) * brakeAcc;
@@ -128,7 +145,9 @@ PD.Physics = (function () {
   }
 
   return { accelAt: accelAt, stepShip: stepShip, THRUST: THRUST, BURN: BURN,
-           thrustFactor: thrustFactor, stoppingDistance: stoppingDistance,
+           BRAKE: BRAKE, SPOOL_UP: SPOOL_UP,
+           thrustFactor: thrustFactor, brakeFactor: brakeFactor,
+           stoppingDistance: stoppingDistance,
            slingshotWindow: slingshotWindow,
            SLING_RADIUS_MULT: SLING_RADIUS_MULT, SLING_MIN_GAIN: SLING_MIN_GAIN };
 })();

@@ -13,7 +13,8 @@ PD.Hud = (function () {
     ['fuel-fill', 'fuel-num', 'samples-pips', 'samples-num', 'core-pips',
      'core-num', 'disc-pips', 'disc-num', 'score-num', 'log-count',
      'clock', 'warp', 'vel', 'objective', 'target-name',
-     'target-dist', 'target-relvel', 'target-fuel', 'target-window',
+     'target-dist', 'target-relvel', 'target-fuel', 'target-brake',
+     'target-window',
      'minimap', 'prompt', 'toast', 'card', 'card-title', 'card-body',
      'card-yield', 'card-kicker', 'upgrades-row', 'tutorial',
      'tut-thrust', 'tut-lock', 'tut-scan', 'tut-draft'].forEach(function (id) {
@@ -142,6 +143,16 @@ PD.Hud = (function () {
     /* Crude honest estimate: match its velocity + nudge along the way. */
     var est = relVel * 0.14 + dist * 0.02;
     el['target-fuel'].textContent = '≈ ' + Math.max(1, Math.round(est)) + ' fuel';
+    /* Brake-stop readout (v7): room a full retro burn needs to match
+       the target's velocity, and the margin left against the actual
+       distance — negative (red) means braking now still overshoots. */
+    if (el['target-brake'] && PD.Physics) {
+      var stop = PD.Physics.stoppingDistance(relVel);
+      var margin = dist - stop;
+      el['target-brake'].textContent = '≈ ' + Math.round(stop) + ' km · ' +
+        (margin >= 0 ? '+' : '−') + Math.abs(Math.round(margin));
+      el['target-brake'].className = margin < 0 ? 'closing' : 'open';
+    }
     var w = el['target-window'];
     if (dist < (t.scanRing || 60)) { w.textContent = 'IN RANGE'; w.className = 'open'; }
     else if (closing > 4) { w.textContent = 'OPEN ▲'; w.className = 'open'; }

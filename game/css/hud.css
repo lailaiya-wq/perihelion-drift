@@ -40,8 +40,8 @@
 #target-name { font-size: 19px; font-weight: 800; letter-spacing: .06em; color: #fff; margin-bottom: 5px; }
 .tgrid { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 12.5px; color: #93a9c4; }
 .tgrid b { color: #fff; font-variant-numeric: tabular-nums; text-align: right; }
-#target-window.open { color: #6fe3a5; }
-#target-window.closing { color: #ff9d6f; }
+#target-window.open, .tgrid b.open { color: #6fe3a5; }
+#target-window.closing, .tgrid b.closing { color: #ff9d6f; }
 #minimap {
   display: block; margin: 9px auto 4px; border-radius: 8px;
   background: rgba(4,8,20,.75); border: 1px solid rgba(110,180,255,.22);
@@ -127,3 +127,48 @@
 #tutorial li.done { color: #6f87a3; text-decoration: line-through; }
 #tutorial li.done::before { content: "✓"; color: #6fe3a5; }
 #tutorial b { color: #ffe2ae; }
+
+/* v7: touch controls — thumbstick + scan/pulse/brake, shown only
+   after the first touch (body.touch-mode). The discovery log and
+   first-flight coach lift above the thumbs so no HUD element the
+   brief requires (ship/planets, resources, log) is ever covered. */
+#touch-ui {
+  position: absolute; inset: 0; z-index: 28; pointer-events: none;
+}
+#touch-stick {
+  position: absolute; left: 22px; bottom: 22px; width: 132px; height: 132px;
+  border-radius: 50%; pointer-events: auto; touch-action: none;
+  background: radial-gradient(circle, rgba(30,52,92,.35), rgba(8,14,30,.62) 72%);
+  border: 1.5px solid rgba(140,200,255,.45);
+  box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 0 24px rgba(110,180,255,.18);
+}
+#touch-knob {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px;
+  border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 38% 32%, #ffe9bd, #ffab4a 68%, #c97a24);
+  border: 1.5px solid rgba(255,226,174,.85);
+  box-shadow: 0 6px 18px rgba(0,0,0,.55);
+}
+.touch-label {
+  position: absolute; left: 0; right: 0; bottom: -20px; text-align: center;
+  font-size: 10px; font-weight: 800; letter-spacing: .3em; color: #8fc6ff;
+}
+#touch-buttons {
+  position: absolute; right: 22px; bottom: 22px;
+  display: flex; flex-direction: column; gap: 10px; pointer-events: auto;
+}
+.touch-btn {
+  width: 118px; padding: 15px 0; font-size: 13px; letter-spacing: .14em;
+  color: #dce8f5; background: linear-gradient(170deg, rgba(38,62,110,.88), rgba(14,24,48,.92));
+  border: 1.5px solid rgba(140,200,255,.5); border-radius: 14px;
+  box-shadow: 0 10px 26px rgba(0,0,0,.45); touch-action: none;
+}
+.touch-btn.small { padding: 9px 0; font-size: 11px; opacity: .92; }
+.touch-btn.pressed {
+  color: #081226; background: linear-gradient(180deg, #ffd98f, #ffab4a);
+  border-color: rgba(255,210,138,.9);
+}
+body.touch-mode #hud-log { bottom: 188px; width: 296px; }
+body.touch-mode #tutorial { bottom: 306px; }
+body.touch-mode #controls-strip { display: none; }
+body.touch-mode #card { bottom: 188px; }

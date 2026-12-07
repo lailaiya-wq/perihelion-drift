@@ -21,8 +21,13 @@ live countdown, a storm front wall sweeps inward over the last five minutes and 
 fuel outside it, and scanning has a timing ring you pulse on the green band for bonus
 progress and fuel. The run autosaves and the menu offers Continue; a four-step
 first-flight coach covers thrust, lock, pulse and draft. Night-side city lights,
-auroras and ring shadows mark the inhabited worlds. The gate accepts a core-only express run or the full survey of four samples plus the core; either way the run is scored (samples, discoveries, slingshots, mining, fuel and time remaining, difficulty multiplier) and graded S/A/B/C on the settlement screen. Keyboard + mouse, synthesized
-WebAudio sound, no libraries, no network requests, no external assets.
+auroras and ring shadows mark the inhabited worlds. The gate accepts a core-only express run or the full survey of four samples plus the core; either way the run is scored (samples, discoveries, slingshots, mining, fuel and time remaining, difficulty multiplier) and graded S/A/B/C on the settlement screen. Touch controls (analog virtual stick
+plus scan/pulse/brake/warp/pause buttons) appear on first touch alongside
+keyboard + mouse; thrust spools quicker with a gentler first touch, the brake
+damps in speed bands with a live brake-stop distance and margin readout,
+repeat upgrades taper at 0.85 per extra layer, night-side city lights glow at
+survey zoom, and auroras crown every inhabited world. Synthesized WebAudio
+sound, no libraries, no network requests, no external assets.
 
 ## Run it
 

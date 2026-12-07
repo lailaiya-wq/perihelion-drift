@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Perihelion Drift — 9 Worlds, 11 Discoveries, Upgrade Drafts, 2 Endings</title>
+<title>Perihelion Drift — 9 Worlds, 11 Discoveries, Upgrade Drafts, Touch Controls, 2 Endings</title>
 <link rel="stylesheet" href="css/main.css">
 <link rel="stylesheet" href="css/hud.css">
 </head>
@@ -45,6 +45,7 @@
     <span>Distance</span><b id="target-dist">—</b>
     <span>Rel. velocity</span><b id="target-relvel">—</b>
     <span>Est. fuel</span><b id="target-fuel">—</b>
+    <span>Brake stop</span><b id="target-brake">—</b>
     <span>Window</span><b id="target-window">—</b>
   </div>
   <canvas id="minimap" width="196" height="150"></canvas>
@@ -61,7 +62,8 @@
 <div id="prompt"></div>
 <div id="controls-strip">
   <b>WASD / Arrows</b> thrust &nbsp;·&nbsp; <b>Space</b> brake &nbsp;·&nbsp; <b>E</b> scan / mine
-  &nbsp;·&nbsp; <b>Click</b> lock target &nbsp;·&nbsp; <b>T / + −</b> time warp
+  &nbsp;·&nbsp; <b>Click / tap</b> lock target &nbsp;·&nbsp; <b>Touch</b> stick + buttons
+  &nbsp;·&nbsp; <b>T / + −</b> time warp
   &nbsp;·&nbsp; <b>Wheel</b> zoom &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>H</b> help
   &nbsp;·&nbsp; <b>M</b> mute &nbsp;·&nbsp; <b>R</b> restart
 </div>
@@ -82,7 +84,7 @@
 <div id="upgrade-draft" class="hidden">
   <div id="draft-title">DISCOVERY UPGRADE — CHOOSE 1 OF 3</div>
   <div id="draft-cards"></div>
-  <div class="hint center">click a card or press 1 / 2 / 3 · upgrades stack · the storm clock is paused</div>
+  <div class="hint center">click a card or press 1 / 2 / 3 · upgrades stack, extra layers taper x0.85 · the storm clock is paused</div>
 </div>
 
 <!-- ======== discovery card ======== -->
@@ -128,13 +130,14 @@
       <tr><td>E</td><td>Scan planet / comet in ring · mine asteroid nearby · while scanning, E again on the green band = pulse surge (+scan, +6 fuel)</td></tr>
       <tr><td>1 / 2 / 3</td><td>Pick an upgrade card after each discovery (or click it) — engine, scanner, tank, shield, brakes, sail; they stack</td></tr>
       <tr><td>Mouse click</td><td>Lock a planet, the comet, or the gate as target</td></tr>
+      <tr><td>Touch</td><td>Thumbstick thrust (feather it for docking nudges, slam it for a full burn), SCAN / PULSE / BRAKE / WARP / PAUSE buttons, tap a planet to lock it. Controls appear on first touch; the log lifts clear of your thumbs.</td></tr>
       <tr><td>Mouse wheel</td><td>Zoom the system view</td></tr>
       <tr><td>T or + / −</td><td>Time warp ×1 ×2 ×4 ×8 — wait out bad windows</td></tr>
       <tr><td>P / Esc</td><td>Pause</td></tr>
       <tr><td>M</td><td>Mute audio</td></tr>
       <tr><td>R</td><td>Restart the survey</td></tr>
     </table>
-    <p class="lede small">Thrust spools up: a tap nudges for docking, a held burn pushes hard — and the brake hint calls out stopping distance when you close on your lock too fast. The data core alone opens the gate (express ending); 4 samples plus the core is the full survey. Scanning an outer world first resolves the Halo Comet early; starting inner hears the Kestrel-9 beacon first. Difficulty is picked on the launch screen (1 / 2): Perihelion flies on 95 fuel with the storm at 13:00 and scores ×1.35. Scoring: samples, discoveries (11 total across 9 worlds, the comet and the wreck), slingshots, mined rocks, fuel left and time to spare all pay — an express dash and a thorough full survey can both earn an S.</p>
+    <p class="lede small">Thrust spools up in 0.62 s from a fine 30% first touch: a tap nudges for docking, a held burn pushes hard. The retro brake is segmented — firm at cruise, gentle in the settle — and the target panel's BRAKE STOP readout shows the stopping distance and your margin to the lock, red when you would overshoot. The data core alone opens the gate (express ending); 4 samples plus the core is the full survey. Scanning an outer world first resolves the Halo Comet early; starting inner hears the Kestrel-9 beacon first. Difficulty is picked on the launch screen (1 / 2): Perihelion flies on 95 fuel with the storm at 13:00 and scores ×1.35. Scoring: samples, discoveries (11 total across 9 worlds, the comet and the wreck), slingshots, mined rocks, fuel left and time to spare all pay — an express dash and a thorough full survey can both earn an S.</p>
     <p class="lede small">Gravity is always on. Fly close past a planet on the
       correct side and it will throw you onward for free — the dashed
       prediction line shows the throw before you commit. The target panel's
@@ -170,6 +173,7 @@
 <script src="js/discovery-log.js"></script>
 <script src="js/audio-synth.js"></script>
 <script src="js/input-controls.js"></script>
+<script src="js/touch-controls.js"></script>
 <script src="js/hud-panels.js"></script>
 <script src="js/effects-renderer.js"></script>
 <script src="js/planet-detail-renderer.js"></script>

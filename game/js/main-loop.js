@@ -125,54 +125,68 @@ window.PD = window.PD || {};
     ovHelp.classList.add('hidden');
   });
 
-  /* ---------- input ---------- */
+  /* ---------- input ----------
+     Keyboard/mouse (input-controls.js) and touch (touch-controls.js,
+     v7) funnel into the same press/click handlers, so a SCAN button
+     and the E key can never drift apart. */
+  function handlePress(key) {
+    PD.Audio.init();
+    if (state.mode === 'menu') {
+      if (key === '1') pickDifficulty('standard');
+      else if (key === '2') pickDifficulty('perihelion');
+      else if (key === 'enter' || key === ' ') launch();
+      return;
+    }
+    if (state.upgradePending && ['1', '2', '3'].indexOf(key) >= 0) {
+      pickDraft(state.draft[Number(key) - 1]);
+      return;
+    }
+    if (key === 'r') { restart(); return; }
+    if (state.mode !== 'flying') return;
+    if (key === 'e') G.tryAction();
+    else if (key === 't') cycleWarp(1, true);
+    else if (key === '+' || key === '=') cycleWarp(1);
+    else if (key === '-' || key === '_') cycleWarp(-1);
+    else if (key === 'p' || key === 'escape') togglePause();
+    else if (key === 'h') toggleHelp();
+    else if (key === 'm') {
+      var muted = PD.Audio.toggleMute();
+      PD.Hud.toast(muted ? 'AUDIO MUTED' : 'AUDIO ON');
+    }
+  }
+  function handleClick(sx, sy) {
+    PD.Audio.init();
+    if (state.mode !== 'flying') return;
+    var w = PD.Render.screenToWorld(state, sx, sy);
+    var candidates = S.PLANETS.slice();
+    if (S.comet.revealed) candidates.push(S.comet);
+    if (S.wreck.revealed) candidates.push(S.wreck);
+    candidates.push(S.gate);
+    var best = null, bestD = 90 / state.cam.zoom;
+    candidates.forEach(function (b) {
+      var d = Math.hypot(b.x - w.x, b.y - w.y);
+      if (d < bestD) { best = b; bestD = d; }
+    });
+    if (best) {
+      state.target = best;
+      state.tutorial.lock = true;
+      PD.Audio.lock();
+      PD.Log.add(state.time, 'Target locked', best.name + ' — ' + best.kind + '.', '');
+    }
+  }
   PD.Input.init(canvas, {
-    onPress: function (key) {
-      PD.Audio.init();
-      if (state.mode === 'menu') {
-        if (key === '1') pickDifficulty('standard');
-        else if (key === '2') pickDifficulty('perihelion');
-        else if (key === 'enter' || key === ' ') launch();
-        return;
-      }
-      if (state.upgradePending && ['1', '2', '3'].indexOf(key) >= 0) {
-        pickDraft(state.draft[Number(key) - 1]);
-        return;
-      }
-      if (key === 'r') { restart(); return; }
-      if (state.mode !== 'flying') return;
-      if (key === 'e') G.tryAction();
-      else if (key === 't') cycleWarp(1, true);
-      else if (key === '+' || key === '=') cycleWarp(1);
-      else if (key === '-' || key === '_') cycleWarp(-1);
-      else if (key === 'p' || key === 'escape') togglePause();
-      else if (key === 'h') toggleHelp();
-      else if (key === 'm') {
-        var muted = PD.Audio.toggleMute();
-        PD.Hud.toast(muted ? 'AUDIO MUTED' : 'AUDIO ON');
-      }
-    },
-    onClick: function (sx, sy) {
-      PD.Audio.init();
-      if (state.mode !== 'flying') return;
-      var w = PD.Render.screenToWorld(state, sx, sy);
-      var candidates = S.PLANETS.slice();
-      if (S.comet.revealed) candidates.push(S.comet);
-      if (S.wreck.revealed) candidates.push(S.wreck);
-      candidates.push(S.gate);
-      var best = null, bestD = 90 / state.cam.zoom;
-      candidates.forEach(function (b) {
-        var d = Math.hypot(b.x - w.x, b.y - w.y);
-        if (d < bestD) { best = b; bestD = d; }
-      });
-      if (best) {
-        state.target = best;
-        state.tutorial.lock = true;
-        PD.Audio.lock();
-        PD.Log.add(state.time, 'Target locked', best.name + ' — ' + best.kind + '.', '');
-      }
-    },
+    onPress: handlePress,
+    onClick: handleClick,
     onWheel: function (deltaY) { PD.Camera.zoomBy(state, deltaY); }
+  });
+  /* Touch (v7): stick vector merges into the step below; SCAN/PULSE
+     buttons are the E press; a tap locks like a click. Hidden until
+     the first touch, so the desktop HUD is unchanged. */
+  if (PD.Touch) PD.Touch.init(canvas, {
+    onAction: function (kind) {
+      handlePress(kind === 'warp' ? 't' : kind === 'pause' ? 'p' : 'e');
+    },
+    onTap: handleClick
   });
 
   function cycleWarp(dir, wrap) {
@@ -342,8 +356,7 @@ window.PD = window.PD || {};
         slingCooldownUntil = state.time + 20;
         PD.Audio.slingshot();
         PD.Hud.toast('✦ SLINGSHOT OFF ' + closest.name.toUpperCase() + ' — FREE SPEED');
-        var sailFuel = PD.Upgrades && PD.Upgrades.count(state, 'sail')
-          ? 10 * PD.Upgrades.count(state, 'sail') : 0;
+        var sailFuel = PD.Upgrades ? PD.Upgrades.sailFuel(state) : 0;
         if (sailFuel)
           state.fuel = Math.min(state.fuelMax, state.fuel + sailFuel);
         PD.Log.add(state.time, 'Slingshot',
@@ -377,7 +390,16 @@ window.PD = window.PD || {};
     while (accumulator >= STEP && guard < 40) {
       accumulator -= STEP; guard++;
       if (state.mode === 'flying') {
+        /* Merge keyboard (digital) with the touch stick (analog):
+           whichever hand is actually pushing wins, brake is either. */
         var input = PD.Input.thrustVector();
+        if (PD.Touch) {
+          var tv = PD.Touch.vector();
+          if (Math.hypot(tv.x, tv.y) > Math.hypot(input.x, input.y)) {
+            input.x = tv.x; input.y = tv.y;
+          }
+          input.brake = input.brake || tv.brake;
+        }
         PD.Physics.stepShip(state, STEP, input);
       }
       state.time += STEP;

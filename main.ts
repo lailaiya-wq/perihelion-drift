@@ -18,6 +18,13 @@
 // summary; a four-step first-flight coach teaches thrust, lock, pulse and draft.
 // Two difficulty grades trade fuel against the storm clock; thrust spools up
 // progressively so taps nudge and holds burn. Every run is scored — samples, discoveries, slingshots, fuel and time left — and graded S/A/B/C, with the full survey outscoring an express run at equal pace.
+// Touch controls join keyboard and mouse: an analog virtual stick plus scan,
+// pulse, brake, warp and pause buttons appear on first touch and drive the same
+// thrust curve. The spool is quicker (0.62 s to full, gentler first touch) and
+// the brake damps in speed bands; the target panel shows the brake-stop distance
+// and its margin to the locked world. Repeat upgrades taper (each extra layer
+// worth 0.85 of the last), night-side city lights glow visibly at survey zoom,
+// and auroras crown every inhabited world.
 //
 // This file hands the entry in: it copies game/ and screenshots/ next to itself into the
 // output directory (/output in the grader, $MAKEFUN_OUTPUT_DIR locally) and writes
